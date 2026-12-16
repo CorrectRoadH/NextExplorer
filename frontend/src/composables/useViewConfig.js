@@ -16,9 +16,9 @@ export function useViewConfig() {
       case 'grid':
         // Use auto-fill so a small number of items don't stretch to full row width.
         // Empty tracks still participate in layout, keeping item widths consistent.
-        return 'grid content-start items-start grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-4';
+        return 'grid content-start items-start grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-3 p-3';
       case 'tab':
-        return 'grid content-start items-start grid-cols-[repeat(auto-fill,20rem)] gap-2';
+        return 'grid content-start items-start grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3 px-1 py-4 sm:px-3 sm:py-5';
       case 'photos':
         return 'grid content-start items-start gap-1 md:gap-2';
       case 'list':

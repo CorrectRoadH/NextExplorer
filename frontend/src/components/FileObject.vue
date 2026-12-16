@@ -370,7 +370,7 @@ if (isTouchDevice.value) {
       class="relative flex flex-col items-center gap-2 p-2 rounded-xl cursor-pointer select-none"
       :class="[
         { 'opacity-60': isCut },
-        selected ? 'bg-zinc-200/70 dark:bg-zinc-700/60' : '',
+        selected ? 'bg-blue-50 dark:bg-blue-400/15' : 'hover:bg-zinc-100 dark:hover:bg-white/5',
         canDragDrop() && !isRenaming ? 'cursor-move' : '',
       ]"
     >
@@ -397,12 +397,7 @@ if (isTouchDevice.value) {
         <PencilSquareIcon class="h-3.5 w-3.5" />
       </span>
       <FileIcon :item="item" class="h-16 shrink-0" />
-      <div
-        class="text-sm text-center break-all line-clamp-2 rounded-md"
-        :class="{
-          'bg-blue-500 text-white dark:bg-blue-600': selected && !isRenaming,
-        }"
-      >
+      <div class="text-sm text-center break-all line-clamp-2">
         <template v-if="isRenaming">
           <input
             ref="renameInputRef"
@@ -449,11 +444,12 @@ if (isTouchDevice.value) {
       @dragstart="(e) => handleDragStart(e, item)"
       @dragend="handleDragEnd"
       :draggable="canDragDrop() && !isRenaming"
-      class="relative flex items-center gap-2 p-4 rounded-md cursor-pointer select-none"
+      class="relative flex min-w-0 items-center gap-3 rounded-xl border py-3 pl-3 pr-8 cursor-pointer select-none transition-colors"
       :class="[
         { 'opacity-60': isCut },
-        selected ? 'bg-zinc-200/70 dark:bg-zinc-700/60' : '',
-        canDragDrop() && !isRenaming ? 'cursor-move' : '',
+        selected
+          ? 'border-blue-300 bg-blue-50 dark:border-blue-400/60 dark:bg-blue-400/15'
+          : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-white/10 dark:bg-white/[0.035] dark:hover:bg-white/[0.08]',
       ]"
     >
       <button
@@ -462,7 +458,9 @@ if (isTouchDevice.value) {
         :class="[
           selectionButtonBaseClass,
           selectionButtonStateClass(selected),
-          selectionMode || selected ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100',
+          selectionMode || selected
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100',
           'absolute right-2 top-2 z-10 h-5 w-5 rounded-md',
         ]"
         :aria-label="`Select ${item.name}`"
@@ -471,14 +469,9 @@ if (isTouchDevice.value) {
       >
         <CheckIcon class="h-4 w-4" />
       </button>
-      <FileIcon :item="item" class="w-16 shrink-0" />
-      <div
-        class="grow rounded-md px-2 -mx-2"
-        :class="{
-          'bg-blue-500 text-white dark:bg-blue-600': selected && !isRenaming,
-        }"
-      >
-        <div class="flex items-center gap-1.5 break-all line-clamp-2">
+      <FileIcon :item="item" class="size-12 shrink-0" />
+      <div class="min-w-0 grow">
+        <div class="flex items-center gap-1.5 text-sm font-medium">
           <template v-if="isRenaming">
             <input
               ref="renameInputRef"
@@ -493,7 +486,7 @@ if (isTouchDevice.value) {
             />
           </template>
           <template v-else>
-            {{ ellipses(item.name, (maxl = 50)) }}
+            <MiddleEllipsis :text="item.name" :end-chars="6" />
             <ReadOnlyMark v-if="item.readOnly" :reason="item.readOnly" />
             <span
               v-if="onlyofficeActivity?.active"
@@ -517,11 +510,13 @@ if (isTouchDevice.value) {
             </button>
           </template>
         </div>
-        <p class="text-xs text-stone-400">
-          <FolderSizeLabel v-if="showFolderSize" :entry="folderSizeEntry" />
-          <template v-else>{{
-            isOutsideLink ? t('links.outside') : formatBytes(item.size)
+        <p class="mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400">
+          <template v-if="isOutsideLink">{{ t('links.outside') }}</template>
+          <FolderSizeLabel v-else-if="showFolderSize" :entry="folderSizeEntry" />
+          <template v-else-if="isDirectory">{{
+            item.dateModified ? formatDate(item.dateModified).slice(0, 10) : t('common.folder')
           }}</template>
+          <template v-else>{{ formatBytes(item.size) }}</template>
         </p>
       </div>
     </div>

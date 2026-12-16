@@ -61,13 +61,13 @@ const openPersonal = () => {
 <template>
   <div>
     <div v-if="featuresStore.personalEnabled">
-      <h4 class="pt-2 text-sm text-neutral-400 dark:text-neutral-500 font-medium">
+      <h4 class="px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
         {{ $t('drives.personal') }}
       </h4>
       <button
         @click="openPersonal"
         :class="[
-          'cursor-pointer flex w-full items-center gap-3 my-3 rounded-lg transition-colors duration-200 text-sm',
+          'cursor-pointer flex w-full items-center gap-3 my-0.5 px-2 py-2 hover:bg-zinc-200/60 dark:hover:bg-white/5 rounded-lg transition-colors duration-200 text-sm',
           isActiveVolume('personal') ? 'dark:text-white' : 'dark:text-neutral-300/90',
         ]"
       >
@@ -76,7 +76,7 @@ const openPersonal = () => {
     </div>
 
     <h4
-      class="group flex items-center justify-between pt-2 text-sm text-neutral-400 dark:text-neutral-500 font-medium"
+      class="group flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400"
     >
       {{ $t('titles.locations') }}
       <button
@@ -105,16 +105,20 @@ const openPersonal = () => {
             :key="volume.name"
             @click="openItem(volume)"
             :class="[
-              'cursor-pointer flex w-full gap-3 my-3 rounded-lg text-left transition-colors duration-200 text-sm',
+              'cursor-pointer flex w-full gap-3 my-0.5 px-2 py-2 hover:bg-zinc-200/60 dark:hover:bg-white/5 rounded-lg text-left transition-colors duration-200 text-sm',
               showVolumeUsage ? 'items-start' : 'items-center',
-              isActiveVolume(volume.name) ? 'dark:text-white' : 'dark:text-neutral-300/90',
+              isActiveVolume(volume.name)
+                ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-400/15 dark:text-blue-200'
+                : 'dark:text-neutral-300/90',
             ]"
           >
-            <ServerIcon :class="showVolumeUsage ? 'mt-px h-7 shrink-0' : 'h-[1.38rem] shrink-0'" />
+            <ServerIcon
+              :class="showVolumeUsage ? 'self-center h-5 shrink-0' : 'h-[1.38rem] shrink-0'"
+            />
             <div
               :class="
                 showVolumeUsage
-                  ? 'flex h-7 min-w-0 flex-1 flex-col justify-between gap-1'
+                  ? 'flex min-w-0 flex-1 flex-col justify-between gap-1'
                   : 'min-w-0 flex-1'
               "
             >

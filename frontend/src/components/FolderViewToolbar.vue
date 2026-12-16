@@ -92,21 +92,23 @@ const downloadCurrentFolder = () => {
 </script>
 
 <template>
-  <div class="sticky top-0 z-40 bg-white/90 p-3 backdrop-blur dark:bg-default/90">
+  <div
+    class="sticky top-0 z-40 border-b border-zinc-200 bg-white px-2 py-2 sm:px-5 sm:py-3 dark:border-white/10 dark:bg-[#1c1d21]"
+  >
     <div class="flex flex-wrap items-center shrink-0">
       <button
         type="button"
-        class="-ml-1 mr-1.5 rounded-md p-2 hover:bg-neutral-100 dark:hover:bg-neutral-700 lg:hidden"
+        class="-ml-1 sm:mr-1.5 rounded-md p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 lg:hidden"
         :aria-label="$t('browser.openSidebar')"
         @click="$emit('toggle-sidebar')"
       >
         <Bars3Icon class="h-6 w-6" />
       </button>
 
-      <CreateNew v-if="canCreate" class="mr-3" />
+      <CreateNew v-if="canCreate" class="sm:mr-3" />
 
       <div
-        class="flex items-center max-sm:order-2 max-sm:basis-full max-sm:bg-zinc-100 max-sm:dark:bg-zinc-800 max-sm:p-1 max-sm:my-1 max-sm:rounded-xl"
+        class="flex min-w-0 items-center max-sm:order-2 max-sm:basis-full max-sm:bg-zinc-100 max-sm:dark:bg-zinc-800 max-sm:p-1 max-sm:my-1 max-sm:rounded-xl"
       >
         <button
           v-if="!isVolumesView"
@@ -134,7 +136,7 @@ const downloadCurrentFolder = () => {
           @mouseenter="crumbHover = true"
           @mouseleave="crumbHover = false"
         >
-          <BreadCrumb class="ml-2" />
+          <BreadCrumb class="ml-2 text-sm font-semibold" />
           <InlineQuickActions v-if="!isVolumesView" folder :active="crumbHover" class="ml-1" />
         </div>
         <button
@@ -162,16 +164,16 @@ const downloadCurrentFolder = () => {
             :aria-label="$t('actions.downloadFolder')"
             @click="downloadCurrentFolder"
           >
-            <ArrowDownTrayIcon class="w-6" />
+            <ArrowDownTrayIcon class="w-5" />
           </button>
           <MenuItemInfo class="ml-auto" />
           <MenuShare />
-          <div class="h-8 w-px mx-1 md:mx-3 bg-neutral-200 dark:bg-neutral-700"></div>
+          <div class="max-sm:hidden h-5 w-px mx-1 md:mx-2 bg-zinc-200 dark:bg-white/15"></div>
           <MenuSortBy />
-          <div class="h-8 w-px mx-1 md:mx-3 bg-neutral-200 dark:bg-neutral-700"></div>
+          <div class="max-sm:hidden h-5 w-px mx-1 md:mx-2 bg-zinc-200 dark:bg-white/15"></div>
           <ViewMode />
           <PhotoSizeControl v-if="settings.view === 'photos'" />
-          <div class="max-md:hidden h-8 w-px mx-1 md:mx-3 bg-neutral-200 dark:bg-neutral-700"></div>
+          <div class="max-md:hidden h-5 w-px mx-1 md:mx-2 bg-zinc-200 dark:bg-white/15"></div>
         </template>
         <NotificationBell />
         <SearchBar />

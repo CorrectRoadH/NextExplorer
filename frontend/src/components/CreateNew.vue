@@ -216,7 +216,7 @@ const createFile = async () => {
     <button
       ref="toggleRef"
       @click="toggle()"
-      class="inline-flex items-center justify-center rounded-lg bg-neutral-900 dark:bg-zinc-600/60 hover:bg-zinc-600 active:bg-zinc-700 px-2 py-1.5 text-xs font-medium text-white shadow-sm transition md:px-3 md:pl-2 md:py-2 md:text-sm"
+      class="inline-flex items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-2 py-1.5 text-xs font-medium text-white shadow-sm transition md:px-3 md:pl-2 md:py-2 md:text-sm"
       :title="$t('create.createNew')"
     >
       <PlusIcon class="w-4 h-4 md:mr-1" />

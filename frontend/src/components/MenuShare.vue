@@ -55,7 +55,7 @@ function handleShareCreated(share) {
       :class="{ 'opacity-50 cursor-not-allowed': !canShare }"
       :title="canShare ? t('share.shareSelectedItem') : t('share.selectItemToShare')"
     >
-      <ShareIcon class="w-6 h-6" />
+      <ShareIcon class="size-5" />
     </button>
 
     <ShareDialog

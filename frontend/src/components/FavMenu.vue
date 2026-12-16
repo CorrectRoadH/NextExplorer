@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootEl">
     <h4
-      class="group flex items-center justify-between py-2 pt-2 text-sm text-neutral-400 dark:text-neutral-500 font-medium"
+      class="group flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400"
     >
       {{ t('titles.favorites') }}
       <div class="flex items-center gap-1">
@@ -245,17 +245,14 @@ onBeforeUnmount(() => {
               </template>
             </draggable>
           </template>
-          <div
-            v-else
-            class="my-2 rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 px-4 py-3 text-xs text-neutral-500 dark:border-zinc-700 dark:bg-zinc-900/40 dark:text-neutral-400"
-          >
+          <div v-else class="px-2 py-2 text-xs text-zinc-500 dark:text-zinc-400">
             <div class="flex items-center gap-2 text-neutral-500 dark:text-neutral-300">
               <StarIconOutline class="h-4 w-4" />
-              <span class="text-sm font-medium text-neutral-600 dark:text-neutral-100">
+              <span class="text-sm text-zinc-600 dark:text-zinc-300">
                 {{ t('favorites.emptyTitle') }}
               </span>
             </div>
-            <p class="mt-2 leading-relaxed">
+            <p class="mt-1 leading-relaxed">
               {{ t('favorites.emptyDescription') }}
             </p>
           </div>

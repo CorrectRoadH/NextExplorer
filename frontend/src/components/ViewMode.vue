@@ -59,18 +59,20 @@ onClickOutside(menuPopup, () => {
 
 <template>
   <div class="flex gap-1 items-center">
-    <div class="hidden md:flex gap-1 items-center">
+    <div class="hidden md:flex items-center rounded-lg bg-zinc-100 p-0.5 dark:bg-black/20">
       <button
         v-for="option in viewOptions"
         :key="option.key"
         @click="option.activate"
         class="p-1.5 rounded-md hover:bg-[rgb(239,239,240)] active:bg-zinc-200 dark:hover:bg-zinc-700 dark:active:bg-zinc-600"
         :class="{
-          'bg-[rgb(239,239,240)] dark:bg-zinc-700': settings.view === option.key,
+          'bg-white text-blue-700 shadow-sm dark:bg-zinc-700 dark:text-blue-300':
+            settings.view === option.key,
         }"
         :title="option.label"
+        :aria-pressed="settings.view === option.key"
       >
-        <component :is="option.icon" class="w-6" />
+        <component :is="option.icon" class="w-5" />
       </button>
     </div>
 
@@ -81,7 +83,7 @@ onClickOutside(menuPopup, () => {
         :class="{ 'bg-[rgb(239,239,240)] dark:bg-zinc-700': menuOpen }"
         :title="activeView?.label"
       >
-        <component :is="activeView?.icon" class="w-6" />
+        <component :is="activeView?.icon" class="w-5" />
         <ChevronUpDownIcon class="w-4 h-4" />
       </button>
 

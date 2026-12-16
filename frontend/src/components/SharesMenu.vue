@@ -24,7 +24,7 @@ const handleOpenSharedByMe = () => {
 <template>
   <div>
     <h4
-      class="group flex items-center justify-between py-2 pt-2 text-sm text-neutral-400 dark:text-neutral-500 font-medium"
+      class="group flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400"
     >
       {{ t('common.shares') }}
       <button
@@ -49,14 +49,14 @@ const handleOpenSharedByMe = () => {
         leave-to-class="-mt-[100%]"
       >
         <div v-if="open" class="overflow-hidden">
-          <div class="mb-3">
+          <div class="my-0.5">
             <button
               type="button"
               @click="handleOpenSharedWithMe"
-              class="cursor-pointer flex w-full items-center gap-3 rounded-lg text-sm truncate"
+              class="cursor-pointer flex w-full items-center gap-3 px-2 py-2 hover:bg-zinc-200/60 dark:hover:bg-white/5 rounded-lg text-sm truncate"
               :class="[
                 isSharedWithMeActive
-                  ? 'text-neutral-950 dark:text-white'
+                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200'
                   : 'text-neutral-950 dark:text-neutral-300/90',
               ]"
             >
@@ -64,14 +64,14 @@ const handleOpenSharedByMe = () => {
               <span class="truncate">{{ t('share.sharedWithMe') }}</span>
             </button>
           </div>
-          <div class="mb-3">
+          <div class="my-0.5">
             <button
               type="button"
               @click="handleOpenSharedByMe"
-              class="cursor-pointer flex w-full items-center gap-3 rounded-lg text-sm truncate"
+              class="cursor-pointer flex w-full items-center gap-3 px-2 py-2 hover:bg-zinc-200/60 dark:hover:bg-white/5 rounded-lg text-sm truncate"
               :class="[
                 isSharedByMeActive
-                  ? 'text-neutral-950 dark:text-white'
+                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200'
                   : 'text-neutral-950 dark:text-neutral-300/90',
               ]"
             >

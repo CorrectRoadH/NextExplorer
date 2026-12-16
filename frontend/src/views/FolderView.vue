@@ -1094,7 +1094,12 @@ onBeforeUnmount(() => {
             :class="[
               'relative',
               getItemKey(item) === keyboardActiveItemKey
-                ? 'z-10 ring-2 ring-blue-500 dark:ring-blue-400 ring-offset-1 dark:ring-offset-zinc-800 rounded-lg'
+                ? [
+                    'z-10 ring-2 ring-blue-500 dark:ring-blue-400',
+                    settings.view === 'tab'
+                      ? 'rounded-xl'
+                      : 'ring-offset-1 dark:ring-offset-zinc-800 rounded-lg',
+                  ]
                 : '',
               item.kind === 'directory' && isDragTarget(item)
                 ? isCopyDragTarget(item)

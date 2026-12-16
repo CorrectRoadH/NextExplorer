@@ -148,7 +148,7 @@ const handleGuestLogin = () => {
 <template>
   <div class="relative flex h-dvh w-full overflow-hidden">
     <aside
-      class="flex flex-col bg-default-muted dark:bg-default-muted pt-4 pb-2 px-6 shrink-0 fixed inset-y-0 left-0 transition-transform duration-200 ease-in-out z-50 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
+      class="flex flex-col bg-zinc-50 dark:bg-[#151619] pt-4 pb-2 px-5 shrink-0 fixed inset-y-0 left-0 transition-transform duration-200 ease-in-out z-50 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
       :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
       :style="{ width: asideWidth + 'px' }"
     >
@@ -180,14 +180,14 @@ const handleGuestLogin = () => {
         </button>
       </div>
 
-      <div class="overflow-y-auto -mx-6 px-6 mt-6 scroll-on-hover">
+      <div class="overflow-y-auto -mx-5 px-3 mt-4 scroll-on-hover">
         <FavMenu v-if="!auth.isGuest && showSidebarFavorites" />
         <SharesMenu v-if="!auth.isGuest && showSidebarShares" />
         <VolMenu v-if="!auth.isGuest" />
         <TrashMenu v-if="!auth.isGuest && featuresStore.trashEnabled" />
         <TerminalMenu v-if="featuresStore.terminalEnabled && showSidebarTools" />
       </div>
-      <UserMenu v-if="!auth.isGuest" class="mt-auto -mx-4" />
+      <UserMenu v-if="!auth.isGuest" class="mt-auto -mx-2" />
     </aside>
 
     <!-- Resizer handle -->
@@ -202,7 +202,9 @@ const handleGuestLogin = () => {
       ></div>
     </div>
 
-    <main class="relative flex min-h-0 min-w-0 grow flex-col overflow-hidden bg-default shadow-lg">
+    <main
+      class="relative flex min-h-0 min-w-0 grow flex-col overflow-hidden bg-default dark:bg-[#1c1d21]"
+    >
       <FolderViewToolbar v-if="showBrowseToolbar" @toggle-sidebar="toggleSidebar" />
 
       <!-- Mobile-only toggle for non-browse views (keeps existing view layouts unchanged) -->

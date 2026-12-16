@@ -37,7 +37,7 @@ onClickOutside(menuPopup, () => {
       :class="{ 'dark:bg-zinc-700 dark:bg-opacity-70': menuOpen == true }"
       :title="t('titles.sortOptions')"
     >
-      <SortByAlphaOutlined class="w-6" />
+      <SortByAlphaOutlined class="w-5" />
     </button>
 
     <transition

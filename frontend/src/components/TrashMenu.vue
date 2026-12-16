@@ -20,11 +20,11 @@ const open = () => {
 </script>
 
 <template>
-  <div class="mb-3 mt-2">
+  <div class="my-1">
     <button
       type="button"
       data-test="trash-menu"
-      class="flex w-full cursor-pointer items-center gap-3 truncate rounded-lg text-sm"
+      class="flex w-full cursor-pointer items-center gap-3 px-2 py-2 hover:bg-zinc-200/60 dark:hover:bg-white/5 truncate rounded-lg text-sm"
       :class="
         isActive ? 'text-neutral-950 dark:text-white' : 'text-neutral-950 dark:text-neutral-300/90'
       "

@@ -20,8 +20,8 @@ const logoAlt = computed(() => t('common.logoAlt', { name: props.appname }));
 </script>
 
 <template>
-  <router-link to="/" class="flex items-center gap-2 text-2xl font-bold">
-    <img :src="logoSrc" class="h-10" :alt="logoAlt" />
+  <router-link to="/" class="flex items-center gap-2 text-xl font-semibold tracking-tight">
+    <img :src="logoSrc" class="h-8" :alt="logoAlt" />
 
     {{ props.appname }}
   </router-link>

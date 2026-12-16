@@ -30,7 +30,7 @@ const toggleTerminal = () => {
 <template>
   <div v-if="isAdmin">
     <h4
-      class="group flex items-center justify-between pt-2 text-sm text-neutral-400 dark:text-neutral-500 font-medium"
+      class="group flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400"
     >
       {{ t('terminal.menuHeading') }}
       <button
@@ -61,7 +61,7 @@ const toggleTerminal = () => {
               isOpen ? 'dark:text-white' : 'dark:text-neutral-300/90',
             ]"
           >
-            <CommandLineIcon class="h-[1.38rem]" /> {{ t('terminal.menuOpen') }}
+            <CommandLineIcon class="ml-2 h-5" /> {{ t('terminal.menuOpen') }}
           </button>
         </div>
       </transition>
