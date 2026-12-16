@@ -1,5 +1,4 @@
 const fs = require('fs');
-const path = require('path');
 
 const logger = require('../utils/logger');
 
@@ -160,9 +159,8 @@ const DATABASES = [
     name: 'sessions.db',
     // The session middleware's own connection; nothing is created for the pass.
     open: () => {
-      const { directories } = require('../config/index');
-      if (!fs.existsSync(path.join(directories.cache, 'sessions.db'))) return null;
-      return require('../utils/sessionStore').localStore.db;
+      const { dbPath, localStore } = require('../utils/sessionStore');
+      return fs.existsSync(dbPath) ? localStore.ready().db : null;
     },
   },
 ];

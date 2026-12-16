@@ -7,7 +7,7 @@ const logger = require('../utils/logger');
  * The secret sessions are signed with, when nobody configured one.
  *
  * It was drawn at random at every start. Sessions themselves outlive a restart
- * — they are kept in CACHE_DIR/sessions.db — but a cookie signed with the
+ * — they are kept in sessions.db in the session directory — but a cookie signed with the
  * previous secret no longer verifies, so every restart, every upgrade and every
  * crash signed everyone out. The secrets derived from it (ONLYOFFICE without
  * ONLYOFFICE_SECRET, the thumbnail links) changed with it.

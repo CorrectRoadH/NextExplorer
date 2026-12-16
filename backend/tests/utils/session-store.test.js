@@ -1,3 +1,4 @@
+import { setupTestEnv } from '../helpers/env-test-utils.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -99,4 +100,24 @@ describe('the session store', () => {
     expect(() => store.destroyByUser('alice')).not.toThrow();
     expect(await get('mine')).toBeUndefined();
   });
+});
+
+it('reopens sessions in the configured directory for maintenance after a restart', async () => {
+  const sessions = path.join(directory, 'persistent');
+  const context = await setupTestEnv({ tag: 'persistent-store-', env: { SESSION_DIR: sessions } });
+  try {
+    const { dbPath } = context.requireFresh('src/utils/sessionStore');
+    const maintenance = require('../../src/services/databaseMaintenance');
+    expect(dbPath).toBe(path.join(sessions, 'sessions.db'));
+    expect(await maintenance.runPass()).not.toHaveProperty(['sessions.db']);
+    expect(fs.existsSync(dbPath)).toBe(false);
+    const previous = new BetterSqliteSessionStore(dbPath);
+    previous.ready();
+    previous.close();
+    const result = await maintenance.runPass();
+    expect(result['sessions.db']).toBeDefined();
+    expect(result['sessions.db'].error).toBeUndefined();
+  } finally {
+    await context.cleanup();
+  }
 });
