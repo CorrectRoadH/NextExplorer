@@ -409,6 +409,23 @@ describe('the identity a sign-in is based on', () => {
   });
 });
 
+describe('session lifetime', () => {
+  it.each([
+    [undefined, 1],
+    ['30', 30],
+    ['90', 30],
+    ['-1', 1],
+  ])('limits OIDC idle days %s to %i days from login', async (idle, expected) => {
+    const { app } = await build({ OIDC_IDLE_DAYS: idle, SESSION_MAX_AGE_DAYS: '30' });
+    const browser = request.agent(app);
+    await signIn(browser, { sub: 'idle', email: 'idle@example.com', email_verified: true });
+    expect((await browser.get('/whoami')).body.signedIn).toBe(true);
+    const { localStore } = require('../../src/utils/sessionStore');
+    const { expired } = localStore.db.prepare('SELECT MAX(expired) AS expired FROM sessions').get();
+    expect(Math.abs(expired - Date.now() - expected * 86400000)).toBeLessThan(10000);
+  });
+});
+
 describe('who a completed sign-in makes someone', () => {
   it('creates the account the provider describes, an administrator when it is in the admin group', async () => {
     const { app, db } = await build();

@@ -3,8 +3,7 @@ const logger = require('../utils/logger');
 const { directories } = require('../config/index');
 const { BetterSqliteSessionStore } = require('./betterSqliteSessionStore');
 
-const cacheDir = (directories && directories.cache) || '/cache';
-const dbPath = path.join(cacheDir, 'sessions.db');
+const dbPath = path.join(directories.sessions, 'sessions.db');
 
 const baseStore = new BetterSqliteSessionStore(dbPath);
 

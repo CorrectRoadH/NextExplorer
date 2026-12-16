@@ -366,6 +366,7 @@ const configureOidc = async (app) => {
             scope: scopeParam,
           },
           session: {
+            rollingDuration: (oidc.idleDays || 1) * 86400,
             store: oidcStore,
             name: cookieNames.session,
             rolling: true,

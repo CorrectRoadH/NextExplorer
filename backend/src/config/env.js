@@ -92,6 +92,8 @@ module.exports = {
   AUTH_ENABLED: normalizeBoolean(process.env.AUTH_ENABLED),
   AUTH_MODE: process.env.AUTH_MODE?.trim().toLowerCase() || null,
   SESSION_SECRET: readSecret('SESSION_SECRET', 'AUTH_SESSION_SECRET'),
+  SESSION_DIR: process.env.SESSION_DIR?.trim() || null,
+  OIDC_IDLE_DAYS: Number(process.env.OIDC_IDLE_DAYS),
   SESSION_MAX_AGE_DAYS: Number(process.env.SESSION_MAX_AGE_DAYS) || 30,
   AUTH_MAX_FAILED: Number(process.env.AUTH_MAX_FAILED) || 5,
   AUTH_LOCK_MINUTES: Number(process.env.AUTH_LOCK_MINUTES) || 15,

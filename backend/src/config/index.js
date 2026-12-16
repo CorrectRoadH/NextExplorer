@@ -146,6 +146,7 @@ const directories = {
   volumeWithSep: volumeDir.endsWith(path.sep) ? volumeDir : `${volumeDir}${path.sep}`,
   config: configDir,
   cache: cacheDir,
+  sessions: env.SESSION_DIR ? path.resolve(env.SESSION_DIR) : cacheDir,
   thumbnails: path.join(cacheDir, 'thumbnails'),
   userRoot: userRootDir,
   userRootWithSep: userRootDir.endsWith(path.sep) ? userRootDir : `${userRootDir}${path.sep}`,
@@ -294,6 +295,8 @@ const auth = {
   oidc: {
     enabled: env.OIDC_ENABLED ?? null,
     issuer: env.OIDC_ISSUER,
+    idleDays:
+      Number.isSafeInteger(env.OIDC_IDLE_DAYS) && env.OIDC_IDLE_DAYS > 0 ? env.OIDC_IDLE_DAYS : 1,
     authorizationURL: env.OIDC_AUTHORIZATION_URL,
     tokenURL: env.OIDC_TOKEN_URL,
     userInfoURL: env.OIDC_USERINFO_URL,

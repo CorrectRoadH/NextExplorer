@@ -111,6 +111,8 @@ class BetterSqliteSessionStore extends session.Store {
   }
 
   expiresAt(sessionData) {
+    // express-openid-connect stores the effective expiry as Unix seconds.
+    if (Number.isFinite(sessionData?.header?.exp)) return sessionData.header.exp * 1000;
     const cookie = sessionData?.cookie || {};
     const expires = cookie.expires ? new Date(cookie.expires).getTime() : NaN;
     if (Number.isFinite(expires)) return expires;
