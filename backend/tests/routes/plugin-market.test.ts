@@ -144,3 +144,38 @@ it('pins installs, rejects tampering and ID conflicts, and supports upgrades and
   await restarted.change({ action: 'remove', url });
   expect(createMarket(env.configDir, remote).plugins.has('demo')).toBe(false);
 });
+
+it('distinguishes source access failures from rate limits and outages without sending credentials', async () => {
+  const admin = request(
+    createTestApp({
+      router: env.requireFresh('src/routes/plugins'),
+      user: { roles: ['admin'], id: 'admin' },
+      mountPath: '/api/plugins',
+      errorHandler: env.requireFresh('src/middleware/errorHandler').errorHandler,
+    })
+  );
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  for (const [status, limited] of [
+    [401, false],
+    [403, false],
+    [404, false],
+    [429, false],
+    [503, false],
+    [403, true],
+  ] as const) {
+    const headers = new Headers();
+    if (limited) headers.set('x-ratelimit-remaining', '0');
+    fetchMock.mockResolvedValueOnce(new Response(null, { status, headers }));
+    const result = await admin
+      .post('/api/plugins/market/manage')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({ action: 'add', url })
+      .expect(400);
+    expect(result.body.error.code).toBe(
+      !limited && [401, 403, 404].includes(status) ? 'PLUGIN_SOURCE_ACCESS' : undefined
+    );
+    expect(fetchMock.mock.lastCall[1].headers).not.toHaveProperty('Authorization');
+  }
+  expect(fetchMock).toHaveBeenCalledTimes(6);
+});

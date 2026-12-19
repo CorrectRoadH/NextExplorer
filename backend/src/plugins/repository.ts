@@ -43,10 +43,19 @@ function repository(raw: string, token = '') {
       });
       if (!response.ok) {
         await response.body?.cancel();
+        const limited =
+          response.status === 429 ||
+          (response.status === 403 &&
+            (response.headers.get('x-ratelimit-remaining') === '0' ||
+              response.headers.has('retry-after')));
+        if (limited) throw new ValidationError('Repository rate limit reached. Try again later.');
+        const access = [401, 403, 404].includes(response.status);
         throw new ValidationError(
           'Repository returned HTTP ' +
             response.status +
-            '. Check the URL, main branch, files and read token.'
+            '. Check the URL, main branch and file access.',
+          null,
+          access ? 'PLUGIN_SOURCE_ACCESS' : null
         );
       }
       const chunks: Uint8Array[] = [];

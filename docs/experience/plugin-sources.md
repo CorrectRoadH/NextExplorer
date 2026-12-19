@@ -16,9 +16,9 @@ environment:
   PLUGIN_GITEA_ORIGINS: https://git.example.org
 ```
 
-1. Choose **Add source** and enter an HTTPS repository URL such as `https://git.example.org/team/actions`. For private catalogs, provide a read-only token for each operation. Tokens are never stored. The server refuses redirects.
+1. Choose **Add source** and enter an HTTPS repository URL such as `https://git.example.org/team/actions`. Adding, refreshing and installing first try anonymous access. If access fails (401, 403 or a potentially private 404), check the URL and branch. For private repositories, use **Source access** to retry that operation with a one-time read token. Tokens are never stored. The server refuses redirects.
 2. Open **Sources** and choose **Refresh** to read a new catalog from the main branch. Refreshing never runs repository code.
-3. Choose **Install** or **Update**, review the pinned commit and SHA-256, then confirm. Changes take effect for new requests immediately. Actions already running may finish.
+3. Filter by source or search by name. Choose **Install** or **Update**, expand **Revision details** to review the pinned commit and SHA-256, then confirm. Changes take effect for new requests immediately. Actions already running may finish.
 4. Uninstall the source's downloads before removing a custom source. Restore the original version of any overridden bundled actions first.
 
 Catalog state and verified downloads live in `CONFIG_DIR/plugin-market`. Keep that directory outside file browsing volumes. Use one writer per configuration directory. Turning off marketplace management bypasses downloaded actions and uses the bundled and mounted defaults.
@@ -53,11 +53,11 @@ For a structured browser, the first password response returns snapshots (id, tim
 
 ## Choosing an extension point
 
-| Where code runs | Example | How to add one |
-| --- | --- | --- |
-| Browser | EPUB and MOBI readers | Export a PreviewPlugin from `frontend/src/plugins/preview/*.plugin.ts`. Match a file extension and lazy-load its Vue component. Menu actions use `plugins/menu/*.plugin.ts`. |
-| Server | SHA-256 | Publish a reviewed `.plugin.ts` action with a pinned checksum. Return plain text or request a choice in the dialog. |
-| Both | Snapshot browser | Return structured snapshot data. A bundled ResultPlugin in `frontend/src/plugins/results/*.plugin.ts` maps that response to Vue props. Add new data fields to both contracts and the API description together. |
+| Where code runs | Example               | How to add one                                                                                                                                                                                                 |
+| --------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser         | EPUB and MOBI readers | Export a PreviewPlugin from `frontend/src/plugins/preview/*.plugin.ts`. Match a file extension and lazy-load its Vue component. Menu actions use `plugins/menu/*.plugin.ts`.                                   |
+| Server          | SHA-256               | Publish a reviewed `.plugin.ts` action with a pinned checksum. Return plain text or request a choice in the dialog.                                                                                            |
+| Both            | Snapshot browser      | Return structured snapshot data. A bundled ResultPlugin in `frontend/src/plugins/results/*.plugin.ts` maps that response to Vue props. Add new data fields to both contracts and the API description together. |
 
 Browser modules ship with the application build. Catalog updates only install server actions. A server action cannot send a component name, URL or script to load as the view.
 

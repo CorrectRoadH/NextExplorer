@@ -34,11 +34,20 @@ const tabs = ['marketplace', 'installed', 'sources'] as const;
 const tab = ref<(typeof tabs)[number]>('marketplace');
 const catalog = ref<Market>();
 const query = ref('');
+const sourceFilter = ref('all');
+const sourceName = (url: string) => (url ? url.replace('https://', '') : tr('mounted'));
+const sourceOptions = computed(() => {
+  const urls = new Set(catalog.value?.sources.map((s) => s.url));
+  for (const plugin of catalog.value?.installed ?? []) urls.add(plugin.url);
+  return [...urls];
+});
 const smbOpen = ref(false);
 const browsers = computed(() =>
-  bundledPreviews.filter((p) =>
-    (p.label + ' ' + p.id).toLowerCase().includes(query.value.trim().toLowerCase())
-  )
+  ['all', 'browser'].includes(sourceFilter.value)
+    ? bundledPreviews.filter((p) =>
+        (p.label + ' ' + p.id).toLowerCase().includes(query.value.trim().toLowerCase())
+      )
+    : []
 );
 const busy = ref(false);
 const error = ref('');
@@ -56,6 +65,7 @@ const rows = computed(() => {
     .map((p) => ({ ...p, local: installed.find((i) => i.id === p.id) }))
     .filter(
       (p) =>
+        (sourceFilter.value === 'all' || p.url === sourceFilter.value) &&
         (tab.value !== 'installed' || p.local) &&
         [p.label, p.id, p.description, p.url]
           .join(' ')
@@ -63,8 +73,14 @@ const rows = computed(() => {
           .includes(query.value.trim().toLowerCase())
     );
 });
-const needsToken = computed(() => ['add', 'refresh', 'install'].includes(pending.value?.action));
+const access = ref<'anonymous' | 'offered' | 'authorizedRetry'>('anonymous');
+const authorizing = computed(() => access.value === 'authorizedRetry');
+function openSourceAccess() {
+  tab.value = 'sources';
+  access.value = 'authorizedRetry';
+}
 function promptChange(change?: Change) {
+  access.value = 'anonymous';
   token.value = '';
   error.value = '';
   pending.value = change;
@@ -78,10 +94,11 @@ async function run(change?: Change) {
       change &&
       JSON.stringify({
         ...change,
-        token: token.value.trim(),
+        ...(authorizing.value && token.value.trim() ? { token: token.value.trim() } : {}),
         trusted: change.action === 'install',
       });
     token.value = '';
+    if (!authorizing.value) access.value = 'anonymous';
     catalog.value = await requestJson(endpoint + (change ? '/manage' : ''), {
       method: change ? 'POST' : 'GET',
       body,
@@ -89,13 +106,25 @@ async function run(change?: Change) {
     });
     if (change) {
       window.dispatchEvent(new Event('plugins-changed'));
+      const returnToMarket = authorizing.value && change.action === 'install';
       promptChange();
+      if (change.action === 'remove' && sourceFilter.value === change.url)
+        sourceFilter.value = 'all';
+      if (returnToMarket) tab.value = 'marketplace';
       if (change.action === 'add') {
+        sourceFilter.value = catalog.value.sources.at(-1)?.url ?? 'all';
         tab.value = 'marketplace';
         query.value = '';
       }
     }
   } catch (e) {
+    if (change?.action === 'refresh') pending.value = change;
+    if (change && (e as { code?: string }).code === 'PLUGIN_SOURCE_ACCESS') {
+      pending.value = change;
+      if (!authorizing.value) access.value = 'offered';
+    } else {
+      access.value = 'anonymous';
+    }
     error.value = (e as Error).message;
   } finally {
     busy.value = false;
@@ -109,6 +138,7 @@ onMounted(() => run());
       <h1 class="text-xl font-semibold">{{ t('settings.categories.plugins') }}</h1>
       <button
         v-if="catalog?.enabled"
+        :disabled="busy"
         class="btn primary"
         @click="promptChange({ action: 'add', url: '' })"
       >
@@ -128,6 +158,7 @@ onMounted(() => run());
         :aria-pressed="tab === name"
         @click="
           tab = name;
+          sourceFilter = 'all';
           query = '';
           error = '';
         "
@@ -162,13 +193,23 @@ onMounted(() => run());
               >{{ source.url }}</a
             >
             <p class="mt-1 text-xs text-zinc-500">
-              {{ source.commit?.slice(0, 10) || tr('mounted') }}
+              {{ source.plugins.length }} · {{ source.commit?.slice(0, 10) || tr('mounted') }}
             </p>
           </div>
           <button
             class="btn"
+            @click="
+              sourceFilter = source.url;
+              query = '';
+              tab = 'marketplace';
+            "
+          >
+            {{ tr('marketplace') }}
+          </button>
+          <button
+            class="btn"
             :disabled="!catalog.enabled || busy"
-            @click="promptChange({ action: 'refresh', url: source.url })"
+            @click="run({ action: 'refresh', url: source.url })"
           >
             <ArrowPathIcon class="size-4" />{{ tr('refresh') }}
           </button>
@@ -183,18 +224,31 @@ onMounted(() => run());
         </article>
       </div>
       <template v-else>
-        <label
-          class="mb-4 flex items-center gap-2 rounded-lg border border-zinc-300 px-3 dark:border-white/15"
-        >
-          <MagnifyingGlassIcon class="size-4 text-zinc-500" />
-          <input
-            v-model="query"
-            type="search"
-            :placeholder="tr('search')"
-            :aria-label="tr('search')"
-            class="min-w-0 grow bg-transparent py-2 outline-none"
-          />
-        </label>
+        <div class="mb-4 flex flex-wrap gap-2">
+          <label
+            class="flex min-w-0 flex-1 basis-56 items-center gap-2 rounded-lg border border-zinc-300 px-3 dark:border-white/15"
+          >
+            <MagnifyingGlassIcon class="size-4 text-zinc-500" />
+            <input
+              v-model="query"
+              type="search"
+              :placeholder="tr('search')"
+              :aria-label="tr('search')"
+              class="min-w-0 grow bg-transparent py-2 outline-none"
+            />
+          </label>
+          <select
+            v-model="sourceFilter"
+            :aria-label="tr('sources')"
+            class="min-w-0 max-w-full truncate rounded-lg border border-zinc-300 bg-white px-3 py-2 sm:max-w-72 dark:border-white/15 dark:bg-zinc-900"
+          >
+            <option value="all">{{ tr('allSources') }}</option>
+            <option value="browser">{{ tr('builtIn') }}</option>
+            <option v-for="url in sourceOptions" :key="url" :value="url">
+              {{ sourceName(url) }}
+            </option>
+          </select>
+        </div>
         <div class="grid gap-3 lg:grid-cols-2">
           <article
             v-for="plugin in browsers"
@@ -231,7 +285,12 @@ onMounted(() => run());
                 <h2 class="break-words font-semibold">{{ row.label }}</h2>
                 <p class="break-all text-xs text-zinc-500">
                   {{ zh ? '服务端' : 'Server' }} ·
-                  {{ row.url.replace('https://', '') || tr('mounted') }}
+                  <button
+                    class="text-left text-blue-600 hover:underline dark:text-blue-400"
+                    @click="sourceFilter = row.url"
+                  >
+                    {{ sourceName(row.url) }}
+                  </button>
                 </p>
               </div>
               <span
@@ -250,12 +309,7 @@ onMounted(() => run());
             <p class="grow break-words text-zinc-600 dark:text-zinc-400">
               {{ row.description || row.id }}
             </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <code
-                class="mr-auto text-xs text-zinc-500"
-                :title="row.local?.sha256 || row.sha256"
-                >{{ (row.local?.sha256 || row.sha256).slice(0, 10) }}</code
-              >
+            <div class="flex flex-wrap items-center justify-end gap-2">
               <button
                 v-if="row.id === 'smb' && row.local?.configurable"
                 class="btn"
@@ -308,19 +362,27 @@ onMounted(() => run());
     </template>
     <SmbSettings v-if="smbOpen" @close="smbOpen = false" />
     <ModalDialog :model-value="!!pending" @update:model-value="!busy && promptChange()">
-      <template #title>{{ pending && tr(pending.action) }}</template>
+      <template #title>{{ authorizing ? tr('access') : pending && tr(pending.action) }}</template>
       <form v-if="pending" class="space-y-4" @submit.prevent="run(pending)">
-        <label v-if="pending.action === 'add'" class="block"
+        <label v-if="pending.action === 'add' && !authorizing" class="block"
           >{{ tr('repo') }}
           <input
             v-model.trim="pending.url"
+            :disabled="busy"
+            @input="
+              access = 'anonymous';
+              error = '';
+            "
             required
             type="url"
             placeholder="https://github.com/owner/repository"
             class="field"
           />
         </label>
-        <p v-else class="break-all">{{ pending.url }} {{ pending.id }}</p>
+        <div v-else class="break-all">
+          <p v-if="pending.id" class="font-semibold">{{ pending.id }}</p>
+          <p class="text-zinc-600 dark:text-zinc-400">{{ pending.url }}</p>
+        </div>
         <template v-if="pending.action === 'install'">
           <p class="rounded-lg bg-amber-500/10 p-3">{{ tr('trust') }}</p>
           <a
@@ -335,20 +397,48 @@ onMounted(() => run());
             target="_blank"
             rel="noopener noreferrer"
             class="block break-all text-blue-500 underline"
-            >{{ pending.id }}.plugin.ts · {{ pending.commit.slice(0, 10) }}</a
+            >{{ pending.id }}.plugin.ts</a
           >
-          <code class="block break-all text-xs">SHA-256 {{ pending.sha256 }}</code>
+          <details>
+            <summary class="cursor-pointer text-zinc-600 dark:text-zinc-400">
+              {{ tr('revision') }}
+            </summary>
+            <code class="mt-2 block break-all text-xs">{{ pending.commit }}</code>
+            <code class="mt-2 block break-all text-xs">SHA-256 {{ pending.sha256 }}</code>
+          </details>
         </template>
-        <label v-if="needsToken" class="block"
+        <label v-if="authorizing" class="block"
           >{{ tr('token') }}
-          <input v-model="token" type="password" autocomplete="off" class="field" />
+          <input
+            v-model="token"
+            type="password"
+            required
+            :disabled="busy"
+            autocomplete="off"
+            data-1p-ignore
+            data-lpignore="true"
+            class="field"
+          />
         </label>
         <p v-if="error" role="alert" class="text-red-500">{{ error }}</p>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
           <button type="button" class="btn" :disabled="busy" @click="promptChange()">
             {{ t('common.cancel') }}
           </button>
-          <button class="btn primary" type="submit" :disabled="busy">
+          <button
+            v-if="access === 'offered'"
+            type="button"
+            class="btn"
+            :disabled="busy"
+            @click="openSourceAccess"
+          >
+            {{ tr('access') }}
+          </button>
+          <button
+            class="btn primary"
+            type="submit"
+            :disabled="busy || (authorizing && !token.trim())"
+          >
             {{ busy ? t('common.loadingEllipsis') : tr(pending.action) }}
           </button>
         </div>
