@@ -1,0 +1,78 @@
+name: Publish Linux host packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: echo "version=$(jq -r .version package.json)-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Debian package
+        run: |
+          mkdir out
+          docker run --rm -e VERSION -e REVISION="$GITHUB_SHA" -e OUT=/out \
+            -v "$PWD:/source:ro" -v "$PWD/out:/out" -w /build node:26.15.1-bookworm-slim bash -ec '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends python3 make g++ ca-certificates xz-utils
+              cp -a /source/{backend,frontend,docs,package*.json,packaging,LICENSE} .
+              bash packaging/debian/build.sh'
+      - name: Install, start, reinstall and remove on Debian 12
+        run: |
+          docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/packaging/smoke.sh:/smoke.sh:ro" \
+            -v "$PWD/packaging/debian/test.sh:/test.sh:ro" debian:bookworm-slim bash /test.sh
+      - uses: cachix/install-nix-action@v31
+      - name: Run Nix package
+        run: |
+          nix build --impure --expr "let pkgs = import (builtins.getFlake \"path:$PWD/packaging/nix\").inputs.nixpkgs {}; in pkgs.callPackage ./packaging/nix/package.nix { src = ./out/nextexplorer_${VERSION}_${{ matrix.arch }}.deb; version = \"$VERSION\"; }"
+          PATH="$PWD/result/bin:$PATH" sh packaging/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.arch }}
+          path: out/*.deb
+          if-no-files-found: error
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: host-v${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          pattern: package-*
+          merge-multiple: true
+      - run: OUT="$PWD/out" bash packaging/release.sh
+      - run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "NextExplorer Linux $VERSION" \
+            --notes "Debian and NixOS packages for amd64 and arm64. [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/experience/native-packages.md)" \
+            out/*.deb out/*.tar.gz out/SHA256SUMS

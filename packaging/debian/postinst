@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+if [ "$1" = configure ]; then
+  if ! getent group nextexplorer >/dev/null; then
+    addgroup --system nextexplorer
+  fi
+  if ! getent passwd nextexplorer >/dev/null; then
+    adduser --system --no-create-home --home /var/lib/nextexplorer --ingroup nextexplorer nextexplorer
+  fi
+  if [ -d /run/systemd/system ]; then systemctl daemon-reload; fi
+fi

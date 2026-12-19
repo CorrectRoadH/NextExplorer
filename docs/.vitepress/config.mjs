@@ -38,6 +38,7 @@ export default defineConfig({
           },
           { text: 'Experience', link: '/experience/features' },
           { text: 'User Workflows', link: '/experience/workflows' },
+          { text: 'Debian and NixOS', link: '/experience/native-packages' },
           { text: 'Plugin sources', link: '/experience/plugin-sources' },
           { text: 'Background tasks', link: '/experience/file-jobs' },
           { text: 'Context menu plugins', link: '/experience/menu-plugins' },
@@ -106,6 +107,7 @@ export default defineConfig({
         items: [
           { text: 'Features', link: '/experience/features' },
           { text: 'User Workflows', link: '/experience/workflows' },
+          { text: 'Debian and NixOS', link: '/experience/native-packages' },
           { text: 'Plugin sources', link: '/experience/plugin-sources' },
           { text: 'Background tasks', link: '/experience/file-jobs' },
           { text: 'Context menu plugins', link: '/experience/menu-plugins' },

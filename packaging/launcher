@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+umask 077
+if [ "$(id -u)" = 0 ]; then
+  echo 'Run NextExplorer as an unprivileged user.' >&2
+  exit 1
+fi
+APP=/usr/lib/nextexplorer
+export NODE_ENV=production
+export ADDRESS="${ADDRESS:-127.0.0.1}" PORT="${PORT:-3000}"
+export AUTH_ENABLED="${AUTH_ENABLED:-true}" TERMINAL_ENABLED="${TERMINAL_ENABLED:-false}"
+export CONFIG_DIR="${CONFIG_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/nextexplorer}"
+export CACHE_DIR="${CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nextexplorer}"
+export VOLUME_ROOT="${VOLUME_ROOT:-$HOME/NextExplorer}"
+export PATH="$APP/bin:$PATH:/usr/sbin:/sbin"
+export GIT_COMMIT="$(cat "$APP/revision")"
+mkdir -p "$CONFIG_DIR" "$CACHE_DIR" "$VOLUME_ROOT"
+cd "$APP"
+exec "$APP/bin/node" src/server.ts

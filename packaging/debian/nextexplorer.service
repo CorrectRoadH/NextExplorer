@@ -1,0 +1,22 @@
+[Unit]
+Description=NextExplorer file manager
+After=network.target
+
+[Service]
+User=nextexplorer
+Group=nextexplorer
+StateDirectory=nextexplorer
+CacheDirectory=nextexplorer
+StateDirectoryMode=0700
+CacheDirectoryMode=0700
+Environment=CONFIG_DIR=/var/lib/nextexplorer/config CACHE_DIR=/var/cache/nextexplorer VOLUME_ROOT=/var/lib/nextexplorer/files
+EnvironmentFile=-/etc/default/nextexplorer
+ExecStart=/usr/bin/nextexplorer
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

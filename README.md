@@ -20,6 +20,10 @@
 - **Search and edit.** Search filenames and file contents, edit text and code, and preview images, audio, and video.
 - **Control access.** Use local accounts or OIDC, assign volumes to users, and share files with read-only or read-write access.
 
+## Run directly on Linux
+
+[Debian packages and NixOS flake](https://github.com/CorrectRoadH/NextExplorer/releases/latest) are available for amd64 and arm64. See the [host installation guide](docs/experience/native-packages.md) for direct startup and systemd configuration.
+
 ## Run with Docker Compose
 
 The [public image](https://github.com/CorrectRoadH/NextExplorer/pkgs/container/nextexplorer) targets `linux/amd64` and `linux/arm64`. Docker automatically selects the matching platform. Pull it without signing in.
