@@ -12,7 +12,7 @@ The marketplace is read-only by default. To allow changes, set the following env
 
 ```yaml
 environment:
-  PLUGIN_MARKET_ENABLED: "true"
+  PLUGIN_MARKET_ENABLED: 'true'
   PLUGIN_GITEA_ORIGINS: https://git.example.org
 ```
 
@@ -27,7 +27,7 @@ Catalog state and verified downloads live in `CONFIG_DIR/plugin-market`. Keep th
 
 Commit a root-level `plugins.json` on main alongside standalone CommonJS TypeScript modules. For example, a plugin named `checksum` uses `checksum.plugin.ts`. Generate the digest with `sha256sum checksum.plugin.ts` after any change. See the [example catalog](https://github.com/CorrectRoadH/NextExplorer-plugins/blob/main/plugins.json). Each entry needs a unique lowercase ID, label and SHA-256. A description is optional. The limit is 100 entries per source and 256 KiB per file. The operator provides any required CLI tools.
 
-At startup, mounted directories load top-level regular `*.plugin.ts` files in sorted order. Duplicate IDs or broken mounted modules fail startup. A CommonJS module exports id, label, kind (file or directory), optional extensions and multiple, and run. The admin menu reads only descriptors from GET /api/plugins. POST /api/plugins/:id receives logical paths and optional input. Require a real admin session, JSON and a custom header. Recheck download rights on every step, exclude shares and symlink paths, and supply resolved paths and user ID to run. Plugins return plain text or a single password/choice prompt. The browser keeps answers only for the current action. No shell, HTML or generic command endpoint. Private implementations and configuration stay outside public builds.
+At startup, mounted directories load top-level regular `*.plugin.ts` files in sorted order. Duplicate IDs or broken mounted modules fail startup. A CommonJS module exports id, label, kind (file or directory), optional extensions and multiple, and run. The admin menu reads only descriptors from GET /api/plugins. POST /api/plugins/:id receives logical paths and optional input. Require a real admin session, JSON and a custom header. Recheck download rights on every step, exclude shares and symlink paths, and supply resolved paths and user ID to run. Plugins return plain text, a single password/choice prompt or structured snapshot pages. The browser keeps answers only for the current action. No shell, HTML or generic command endpoint. Private implementations and configuration stay outside public builds.
 
 ## Mount local sources
 
@@ -44,3 +44,9 @@ volumes:
 The bundled checksum action is copied from GitHub commit `a8b82eadb87f2358f8f43e3dfd34f43358737683`. To update, compare the reviewed checkout with `backend/src/plugins/default`, copy the selected files and record the new revision here.
 
 See [the module contract](https://github.com/CorrectRoadH/NextExplorer/blob/main/backend/src/plugins/registry.ts). The server passes up to 20 absolute paths, a user ID and a string input (empty initially). Return `{ text }` to finish, `{ text, password: true }` for masked input or `{ text, choices: [{ label, value }] }` for a selection. Validate answers on every call. Closing a dialog discards the answer and does not cancel work already submitted.
+
+## Read-only snapshot browser
+
+A directory plugin may provide an async matches({paths}) predicate. GET /api/plugins advertises conditional actions. POST /api/plugins/:id with probe=true checks the same session, selection and filesystem permissions as execution, then returns only matched. Hide the action until a positive result for the current selection. Recheck on every execution before requesting credentials.
+
+For a structured browser, the first password response returns snapshots (id, time, hostname, paths). The Vue dialog keeps the password only in component memory until close, unmount or an idle timeout of five minutes. Each navigation POST sends the original paths, input and browse (snapshot ID, absolute virtual path, operation list or preview). The server stores no password or browsing session. Navigation returns direct child entries (name, type and size) or bounded text or raster image data. Escape text, exclude active content, links and special nodes. No host path, CLI arguments, executable HTML, restore or write operations are exposed. Snapshot filtering uses the browser's local calendar dates, inclusive. Existing text, choice and password actions remain compatible.

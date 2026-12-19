@@ -426,6 +426,7 @@ type ServerAction = {
   id: string;
   label: string;
   kind: 'file' | 'directory';
+  conditional?: boolean;
   multiple?: boolean;
   extensions?: string[];
 };
@@ -458,6 +459,56 @@ watch(
     }
   },
   { immediate: true }
+);
+
+const pluginSelection = computed(() => {
+  const items = fileStore.selectedItems;
+  if (
+    isOpen.value &&
+    !isShareView.value &&
+    !isVolumesView.value &&
+    items.length &&
+    items.length <= 20
+  ) {
+    const paths = items.map(resolveItemPath);
+    const candidates = serverActions.value.filter(
+      (p) =>
+        p.kind === contextKind.value &&
+        (p.multiple || items.length === 1) &&
+        items.every(
+          (item) =>
+            (item.kind === 'directory') === (p.kind === 'directory') &&
+            (!p.extensions || p.extensions.some((ext) => item.name.toLowerCase().endsWith(ext)))
+        )
+    );
+    return { paths, candidates };
+  }
+  return { paths: [], candidates: [] };
+});
+const matched = ref(new Set<string>());
+watch(pluginSelection, ({ paths, candidates }, _, cleanup) => {
+  matched.value = new Set();
+  const controller = new AbortController();
+  cleanup(() => controller.abort());
+  for (const { id, conditional } of candidates) {
+    if (!conditional) continue;
+    requestJson('/api/plugins/' + id, {
+      method: 'POST',
+      body: JSON.stringify({ paths, probe: true }),
+      signal: controller.signal,
+      suppressErrorHandler: true,
+    })
+      .then((result) => {
+        if (!controller.signal.aborted && result?.matched === true) matched.value.add(id);
+      })
+      .catch(() => {
+        /* A failed check leaves the optional command hidden. */
+      });
+  }
+});
+watch(
+  () => auth.currentUser?.id,
+  () => pluginDialog.value?.close()
 );
 
 const menuSections = computed(() => {
@@ -531,28 +582,16 @@ const menuSections = computed(() => {
     resolvePath: resolveItemPath,
     t,
   });
-  const items = fileStore.selectedItems;
-  if (!isShareView.value && !isVolumesView.value && items.length && items.length <= 20) {
-    const paths = items.map(resolveItemPath);
-    const commands = serverActions.value
-      .filter(
-        (p) =>
-          p.kind === contextKind.value &&
-          (p.multiple || items.length === 1) &&
-          items.every(
-            (item) =>
-              (item.kind === 'directory') === (p.kind === 'directory') &&
-              (!p.extensions || p.extensions.some((ext) => item.name.toLowerCase().endsWith(ext)))
-          )
-      )
-      .map((p) => ({
-        id: 'server:' + p.id,
-        label: p.label,
-        icon: PuzzlePieceIcon,
-        run: () => pluginDialog.value?.open(p.id, p.label, paths),
-      }));
-    if (commands.length) plugins.push(commands);
-  }
+  const { paths, candidates } = pluginSelection.value;
+  const commands = candidates
+    .filter((p) => !p.conditional || matched.value.has(p.id))
+    .map((p) => ({
+      id: 'server:' + p.id,
+      label: p.label,
+      icon: PuzzlePieceIcon,
+      run: () => pluginDialog.value?.open(p.id, p.label, paths),
+    }));
+  if (commands.length) plugins.push(commands);
   return [...builtIn, ...plugins];
 });
 

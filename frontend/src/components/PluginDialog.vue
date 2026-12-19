@@ -1,47 +1,99 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { requestJson } from '@/api/http';
+import SnapshotBrowser, { type Snapshot, type BrowseRequest } from './SnapshotBrowser.vue';
 import ModalDialog from './ModalDialog.vue';
 
-type Result = { text: string; password?: boolean; choices?: { value: string; label: string }[] };
+type Result = {
+  snapshots?: Snapshot[];
+  text?: string;
+  password?: boolean;
+  choices?: { value: string; label: string }[];
+};
 const { t } = useI18n();
 const action = ref<{ id: string; label: string; paths: string[] } | null>(null);
 const answer = ref('');
 const result = ref<Result | null>(null);
-let generation = 0;
+let controller: AbortController | undefined;
+let password = '';
+let idle: ReturnType<typeof setTimeout> | undefined;
+function touch() {
+  clearTimeout(idle);
+  idle = setTimeout(close, 300000);
+}
+onMounted(() => window.addEventListener('pagehide', close));
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', close);
+  close();
+});
+function request(input: string, browse?: BrowseRequest) {
+  if (!action.value) throw Error('Closed');
+  controller?.abort();
+  controller = new AbortController();
+  return requestJson('/api/plugins/' + action.value.id, {
+    method: 'POST',
+    signal: controller.signal,
+    body: JSON.stringify({ paths: action.value.paths, input, browse }),
+  });
+}
+function navigate(browse: BrowseRequest) {
+  touch();
+  return request(password, browse);
+}
 const field = ref<HTMLInputElement | HTMLSelectElement | null>(null);
 const dismiss = ref<HTMLButtonElement | null>(null);
 watch(result, () => (field.value ?? dismiss.value)?.focus(), { flush: 'post' });
 function close() {
-  generation++;
+  controller?.abort();
+  controller = undefined;
+  clearTimeout(idle);
+  password = '';
+  if (field.value) field.value.value = '';
   answer.value = '';
   action.value = null;
   result.value = null;
 }
 async function submit() {
   if (!action.value) return;
-  const current = ++generation;
-  const body = JSON.stringify({ paths: action.value.paths, input: answer.value });
+  const pending = request(answer.value);
+  const current = controller;
+  if (result.value?.password) password = answer.value;
+  if (field.value) field.value.value = '';
   answer.value = '';
   result.value = null;
   try {
-    const response = await requestJson('/api/plugins/' + action.value.id, { method: 'POST', body });
-    if (current === generation) result.value = response;
+    const response = await pending;
+    if (current !== controller) return;
+    if (!response.snapshots) password = '';
+    if (response.password || response.snapshots) touch();
+    result.value = response;
   } catch {
-    if (current === generation) close();
+    if (current === controller) close();
   }
 }
 function open(id: string, label: string, paths: string[]) {
+  close();
   action.value = { id, label, paths };
   return submit();
 }
-defineExpose({ open });
+defineExpose({ open, close });
 </script>
 <template>
-  <ModalDialog :model-value="!!action" @update:model-value="close">
+  <ModalDialog
+    :wide="!!result?.snapshots"
+    :flush="!!result?.snapshots"
+    :model-value="!!action"
+    @update:model-value="close"
+  >
     <template #title>{{ action?.label }}</template>
-    <form @submit.prevent="answer && submit()">
+    <SnapshotBrowser
+      v-if="result?.snapshots"
+      :snapshots="result.snapshots"
+      :navigate="navigate"
+      @activity="touch"
+    />
+    <form v-else @submit.prevent="answer && submit()">
       <p
         class="max-h-[45vh] overflow-auto whitespace-pre-wrap break-all text-sm"
         id="plugin-message"
@@ -52,6 +104,7 @@ defineExpose({ open });
       <input
         v-if="result?.password"
         v-model="answer"
+        @input="touch"
         ref="field"
         type="password"
         required

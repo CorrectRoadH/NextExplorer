@@ -10571,6 +10571,9 @@
                         "items": {
                           "type": "string"
                         }
+                      },
+                      "conditional": {
+                        "type": "boolean"
                       }
                     },
                     "required": ["id", "label", "kind"]
@@ -10742,6 +10745,27 @@
                   },
                   "input": {
                     "type": "string"
+                  },
+                  "probe": {
+                    "type": "boolean"
+                  },
+                  "browse": {
+                    "type": "object",
+                    "properties": {
+                      "operation": {
+                        "type": "string",
+                        "description": "list or preview"
+                      },
+                      "snapshot": {
+                        "type": "string",
+                        "description": "Full snapshot ID"
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": "Absolute path inside the snapshot"
+                      }
+                    },
+                    "required": ["operation", "snapshot", "path"]
                   }
                 },
                 "required": ["paths"]
@@ -10760,6 +10784,60 @@
                     "text": {
                       "type": "string"
                     },
+                    "matched": {
+                      "type": "boolean"
+                    },
+                    "snapshots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "hostname": {
+                            "type": "string"
+                          },
+                          "paths": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "preview": {
+                      "type": "object",
+                      "properties": {
+                        "mime": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "string"
+                        }
+                      }
+                    },
                     "password": {
                       "type": "boolean"
                     },
@@ -10777,8 +10855,7 @@
                         }
                       }
                     }
-                  },
-                  "required": ["text"]
+                  }
                 }
               }
             }

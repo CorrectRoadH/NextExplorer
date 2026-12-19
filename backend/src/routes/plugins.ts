@@ -18,12 +18,13 @@ const requireSession = (req, res, next) => {
 
 router.get('/', ensureAdmin, requireSession, (_req, res) => {
   res.json(
-    Array.from(plugins.values(), ({ id, label, kind, multiple, extensions }) => ({
+    Array.from(plugins.values(), ({ id, label, kind, multiple, extensions, matches }) => ({
       id,
       label,
       kind,
       multiple,
       extensions,
+      conditional: matches ? true : undefined,
     }))
   );
 });
@@ -41,8 +42,23 @@ router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
     throw new ForbiddenError('Invalid plugin request.');
   const plugin = plugins.get(req.params.id);
   if (!plugin) throw new NotFoundError('Unknown plugin.');
-  const { paths, input = '' } = req.body;
+  const { paths, input = '', probe, browse } = req.body;
   if (
+    (probe !== undefined && typeof probe !== 'boolean') ||
+    (browse !== undefined &&
+      (!browse ||
+        !['list', 'preview'].includes(browse.operation) ||
+        typeof browse.snapshot !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(browse.snapshot) ||
+        typeof browse.path !== 'string' ||
+        browse.path.length > 4096 ||
+        !browse.path.startsWith('/') ||
+        browse.path.includes('\0') ||
+        (browse.path !== '/' &&
+          browse.path
+            .slice(1)
+            .split('/')
+            .some((part) => !part || part === '.' || part === '..')))) ||
     !Array.isArray(paths) ||
     !paths.length ||
     paths.length > (plugin.multiple ? 20 : 1) ||
@@ -53,6 +69,9 @@ router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
     throw new ValidationError('Invalid plugin selection.');
   if (active >= 4) return res.sendStatus(429);
   active++;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  res.once('close', abort);
   try {
     const files: string[] = [];
     for (const name of paths) {
@@ -83,11 +102,23 @@ router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
       files.push(file);
     }
     try {
-      res.json(await plugin.run({ paths: files, input, userId: String(req.user.id) }));
+      const matched = !plugin.matches || (await plugin.matches({ paths: files }));
+      if (controller.signal.aborted) return;
+      if (probe) return res.json({ matched });
+      if (!matched) return res.status(400).json({ error: 'Unsupported plugin target.' });
+      const result = await plugin.run({
+        paths: files,
+        input,
+        userId: String(req.user.id),
+        signal: controller.signal,
+        browse,
+      });
+      if (!controller.signal.aborted) res.json(result);
     } catch {
-      res.status(502).json({ error: 'Plugin execution failed.' });
+      if (!controller.signal.aborted) res.status(502).json({ error: 'Plugin execution failed.' });
     }
   } finally {
+    res.off('close', abort);
     active--;
   }
 });

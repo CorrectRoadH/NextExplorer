@@ -433,6 +433,7 @@ module.exports = {
                 kind: str(),
                 multiple: bool(),
                 extensions: arrayOf(str()),
+                conditional: bool(),
               },
               ['id', 'label', 'kind']
             )
@@ -490,16 +491,39 @@ module.exports = {
       tag: ADMIN,
       access: 'admin',
       params: [pathParam('id', 'The installed action.')],
-      body: body(obj({ paths: arrayOf(str()), input: str() }, ['paths'])),
+      body: body(
+        obj(
+          {
+            paths: arrayOf(str()),
+            input: str(),
+            probe: bool(),
+            browse: obj(
+              {
+                operation: str('list or preview'),
+                snapshot: str('Full snapshot ID'),
+                path: str('Absolute path inside the snapshot'),
+              },
+              ['operation', 'snapshot', 'path']
+            ),
+          },
+          ['paths']
+        )
+      ),
       responses: {
         200: json(
           obj(
             {
               text: str(),
+              matched: bool(),
+              snapshots: arrayOf(
+                obj({ id: str(), time: str(), hostname: str(), paths: arrayOf(str()) })
+              ),
+              entries: arrayOf(obj({ name: str(), type: str(), size: int() })),
+              preview: obj({ mime: str(), data: str() }),
               password: bool(),
               choices: arrayOf(obj({ label: str(), value: str() })),
             },
-            ['text']
+            []
           )
         ),
         ...errors(400, 401, 403, 404, 429, 502),

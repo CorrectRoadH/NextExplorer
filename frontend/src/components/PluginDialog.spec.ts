@@ -40,3 +40,54 @@ it('keeps keyboard focus inside the plugin dialog and clears the password after 
     wrapper.unmount();
   }
 });
+
+it('drops the browser on idle, aborts pending navigation and reopens without credentials', async () => {
+  const api = vi.mocked(requestJson);
+  api.mockReset();
+  const snapshot = {
+    id: 'a'.repeat(64),
+    time: '2026-10-10T12:00:00Z',
+    hostname: 'host',
+    paths: ['/data'],
+  };
+  api
+    .mockResolvedValueOnce({ text: 'Password', password: true })
+    .mockResolvedValueOnce({ snapshots: [snapshot] })
+    .mockImplementationOnce(() => new Promise(() => {}))
+    .mockResolvedValueOnce({ text: 'Password', password: true });
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: { en: { common: { close: 'Close', done: 'Done', loadingEllipsis: 'Loading…' } } },
+  });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const wrapper = mount(PluginDialog, { attachTo: document.body, global: { plugins: [i18n] } });
+  try {
+    await wrapper.vm.open('example', 'Example', ['Books/test']);
+    await flushPromises();
+    const field = document.querySelector<HTMLInputElement>('input[type=password]');
+    field.value = 'sample';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(field.value).toBe('');
+    document.querySelector<HTMLButtonElement>('[role="dialog"] .row').click();
+    await flushPromises();
+    const options = api.mock.calls[2][1];
+    expect(JSON.parse(options.body as string).browse).toEqual({
+      operation: 'list',
+      snapshot: snapshot.id,
+      path: '/',
+    });
+    expect(options.signal.aborted).toBe(false);
+    vi.advanceTimersByTime(300000);
+    await flushPromises();
+    expect(options.signal.aborted).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await wrapper.vm.open('example', 'Example', ['Books/test']);
+    expect(JSON.parse(api.mock.calls[3][1].body as string).input).toBe('');
+  } finally {
+    wrapper.unmount();
+    vi.useRealTimers();
+  }
+});

@@ -50,3 +50,39 @@ it('loads multiple sources, ignores JS and rejects collisions', async () => {
   expect(loadSources([dir]).has('hello')).toBe(true);
   expect(() => loadSources([dir, dir])).toThrow(/duplicate/);
 });
+
+it('checks conditional targets before every execution and validates virtual paths', async () => {
+  const dir = path.join(env.configDir, 'conditional');
+  await fs.mkdir(dir);
+  await fs.writeFile(
+    path.join(dir, 'browse.plugin.ts'),
+    `
+    module.exports={id:'browse',kind:'directory',label:'Browse',
+    matches:async({paths})=>require('node:fs').existsSync(paths[0]+'/marker'),
+    run:async({browse,signal})=>({text:signal.aborted?'cancelled':browse.path})}`
+  );
+  const config = env.requireFresh('src/config/env');
+  const previous = config.PLUGIN_SOURCES;
+  config.PLUGIN_SOURCES = dir;
+  env.requireFresh('src/plugins/market');
+  try {
+    const api = request(app());
+    const post = (body) =>
+      api
+        .post('/api/plugins/browse')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({ paths: ['Books'], ...body });
+    expect((await post({ probe: true }).expect(200)).body).toEqual({ matched: false });
+    const marker = path.join(env.volumeDir, 'Books/marker');
+    await fs.writeFile(marker, '');
+    expect((await post({ probe: true }).expect(200)).body).toEqual({ matched: true });
+    const browse = { snapshot: 'a'.repeat(64), operation: 'list', path: '/' };
+    for (const p of ['../x', '/../x', '//x', '/x/./z'])
+      await post({ browse: { ...browse, path: p } }).expect(400);
+    expect((await post({ browse }).expect(200)).body.text).toBe('/');
+    await fs.unlink(marker);
+    await post({ browse }).expect(400);
+  } finally {
+    config.PLUGIN_SOURCES = previous;
+  }
+});
