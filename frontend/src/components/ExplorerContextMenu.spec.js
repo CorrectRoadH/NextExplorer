@@ -576,6 +576,42 @@ describe('running an entry', () => {
     await flushPromises();
   };
 
+  it('copies the selected names or paths and ignores selection on the background', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      const { api } = await mountMenu();
+      fileStore.selectedItems = [FILE, FOLDER];
+      api.openItemMenu(rightClick(), FILE);
+      await flushPromises();
+      await clickEntry('actions.copyName');
+      expect(writeText).toHaveBeenLastCalledWith('report.docx\n2026');
+      expect(isOpen()).toBe(false);
+      api.openItemMenu(rightClick(), FOLDER);
+      await flushPromises();
+      await clickEntry('actions.copyPath');
+      expect(writeText).toHaveBeenLastCalledWith('Docs/report.docx\nDocs/2026');
+      api.openBackgroundMenu(rightClick());
+      await flushPromises();
+      expect(labels()).not.toContain('actions.copyName');
+      await clickEntry('actions.copyPath');
+      expect(writeText).toHaveBeenLastCalledWith('Docs');
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+      else delete navigator.clipboard;
+    }
+  });
+
+  it('hides copy path inside shares', async () => {
+    fileStore.getCurrentPath = 'share/token';
+    const { api } = await mountMenu();
+    api.openItemMenu(rightClick(), FILE);
+    await flushPromises();
+    expect(labels()).toContain('actions.copyName');
+    expect(labels()).not.toContain('actions.copyPath');
+  });
+
   it('cuts', async () => {
     const { api } = await mountMenu();
     api.openItemMenu(rightClick(), FILE);

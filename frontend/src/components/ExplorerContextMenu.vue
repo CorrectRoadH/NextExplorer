@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { explorerContextMenuSymbol } from '@/composables/contextMenu';
 import { buildMenuSections, quickActionAvailable } from '@/composables/contextMenuSections';
+import { menuPluginSections } from '@/plugins/menu';
 import { useDeleteDialogWording } from '@/composables/deleteDialogWording';
 import { useFileStore } from '@/stores/fileStore';
 import { useSelection } from '@/composables/itemSelection';
@@ -421,7 +422,7 @@ const menuSections = computed(() => {
   if (!isOpen.value) return [];
 
   const favoritePath = menuFavoritePath.value;
-  return buildMenuSections(
+  const builtIn = buildMenuSections(
     {
       kind: contextKind.value,
       hasPrimary: Boolean(primaryItem.value),
@@ -479,6 +480,16 @@ const menuSections = computed(() => {
     },
     { t, modKeyLabel, deleteKeyLabel }
   );
+  const plugins = menuPluginSections({
+    kind: contextKind.value,
+    target: targetItem.value,
+    selection: fileStore.selectedItems,
+    directory: currentDirectoryPath.value,
+    isShare: isShareView.value,
+    resolvePath: resolveItemPath,
+    t,
+  });
+  return [...builtIn, ...plugins];
 });
 
 const runAction = async (action) => {
@@ -554,7 +565,7 @@ provide(explorerContextMenuSymbol, {
       v-if="isOpen"
       ref="floatingRef"
       :style="floatingStyles"
-      class="min-w-[220px] rounded-xl border border-zinc-200 bg-white p-1.5 text-sm text-zinc-800 shadow-2xl dark:border-white/10 dark:bg-neutral-800 dark:text-zinc-200"
+      class="max-h-[calc(100dvh-1rem)] min-w-[220px] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 text-sm text-zinc-800 shadow-2xl dark:border-white/10 dark:bg-neutral-800 dark:text-zinc-200"
       @contextmenu.prevent
       @click.stop
     >
