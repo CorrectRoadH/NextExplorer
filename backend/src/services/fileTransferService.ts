@@ -887,7 +887,7 @@ const executeTransfer = async (
   prep,
   operation,
   onProgress,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; verifySource?: (plan: any) => Promise<void> } = {}
 ) => {
   const { destinationRelative, destinationAbsolute, plans, totalBytes } = prep;
   const { signal } = options;
@@ -939,6 +939,7 @@ const executeTransfer = async (
 
       // What lands at the destination is the entry itself: a rename moves a
       // link as a link, and both engines copy one as a link.
+      await options.verifySource?.(plan);
       const entryIsDirectory = (await fs.lstat(plan.sourceAbsolute)).isDirectory();
       // Nothing is visible under the entry's name until it is whole there. A
       // copy is written under a hidden name beside it and put in place once
@@ -1113,8 +1114,7 @@ const getShareSourceTarget = (resolved, includeChildren = false) => {
  * for storage that behaves differently.
  */
 // Keep the default aligned with the CPU capacity available to the container.
-// The frontend deliberately sends delete batches one at a time, so this is the
-// real upper bound rather than one of several multiplicative limits.
+// Background jobs further limit the worker count per selection.
 const DEFAULT_DELETE_CONCURRENCY = Math.max(
   1,
   typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length
@@ -1262,6 +1262,10 @@ const deleteItems = async (
     guestSession?: any;
     targets?: any;
     permanent?: any;
+    requireTrash?: boolean;
+    concurrency?: number;
+    verifyTarget?: (target: any) => Promise<void>;
+    onResult?: (result: any) => void;
     onProgress?: (...args: any[]) => unknown;
     signal?: AbortSignal;
   } = {}
@@ -1278,6 +1282,7 @@ const deleteItems = async (
   // trash is switched off. Asked once for the whole selection.
   const trashSettings = options.permanent === true ? null : await getTrashSettings();
   const useTrash = Boolean(trashSettings?.enabled);
+  if (options.requireTrash && !useTrash) throw new ValidationError('Trash is no longer available.');
   const budgetFor = useTrash ? trash.budgetResolver(trashSettings) : null;
 
   // One database pass for the whole selection instead of one per file.
@@ -1323,12 +1328,15 @@ const deleteItems = async (
     // finishing an entry that has just landed under this name. Stop the writer
     // and wait for its cleanup before removing the tree.
     await cancelWritesTargeting(absolutePath);
+    await options.verifyTarget?.(target);
     const isDirectoryEntry = isDirectory || deletedEntryStats.isDirectory();
     let trashItemId = null;
     // A cancelled copy removes only its hidden entry, but the entry asked for
     // may still have gone meanwhile. Then there is nothing left to put in the
     // trash, and the deletion finishes as it always did.
-    if (useTrash && (await pathExists(absolutePath))) {
+    if (useTrash && options.requireTrash && !(await pathExists(absolutePath)))
+      throw new NotFoundError('Selected item disappeared.');
+    if (useTrash && (options.requireTrash || (await pathExists(absolutePath)))) {
       const outcome = await trash.trashTarget(target, context, { budgetFor });
       if (outcome.status === 'missing') {
         results[index] = { path: relativePath, status: 'missing' };
@@ -1409,16 +1417,28 @@ const deleteItems = async (
   };
 
   let next = 0;
-  const workers = Array.from({ length: Math.min(DELETE_CONCURRENCY, targets.length) }, async () => {
-    for (;;) {
-      const index = next;
-      next += 1;
-      if (index >= targets.length) return;
-      await removeOne(targets[index], index);
+  const workers = Array.from(
+    {
+      length: Math.min(
+        options.concurrency || DELETE_CONCURRENCY,
+        DELETE_CONCURRENCY,
+        targets.length
+      ),
+    },
+    async () => {
+      for (;;) {
+        const index = next;
+        next += 1;
+        if (index >= targets.length) return;
+        await removeOne(targets[index], index);
+        options.onResult?.(results[index]);
+      }
     }
-  });
+  );
 
-  await Promise.all(workers);
+  const settled = await Promise.allSettled(workers);
+  const failure = settled.find((r) => r.status === 'rejected');
+  if (failure) throw failure.reason;
 
   return results;
 };

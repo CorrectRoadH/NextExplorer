@@ -46,6 +46,7 @@ const startServer = async () => {
   sweepInterrupted();
 
   const app = await createApp();
+  const fileJobs = await require('./services/fileJobs.ts').getQueue();
 
   server = app.listen(port, address, () => {
     const addr = server?.address?.();
@@ -105,6 +106,7 @@ const startServer = async () => {
   const EXPIRY_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
   const sweepExpiredRecords = async () => {
     try {
+      fileJobs.sweep();
       const [shares, sessions, documentKeys, activity] = await Promise.all([
         cleanupExpiredShares(),
         cleanupExpiredSessions(),

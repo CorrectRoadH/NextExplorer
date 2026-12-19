@@ -14,7 +14,7 @@ import { formatBytes } from '@/utils';
 
 const fileStore = useFileStore();
 const operationTasksStore = useOperationTasksStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const isListOpen = ref(false);
 
 const operation = computed(() => operationTasksStore.activeOperation);
@@ -140,6 +140,14 @@ const rateSuffix = (rate) => {
  * itself. Defaulting to this task's own rate keeps those rows honest.
  */
 const progressLabelFor = (value, rate = rateFor(value)) => {
+  if (value.phase === 'submitting')
+    return locale.value.startsWith('zh')
+      ? '正在提交，请暂勿关闭页面'
+      : 'Submitting… Keep this tab open';
+  if (value.phase === 'accepted')
+    return locale.value.startsWith('zh')
+      ? '后台已受理，可以关闭页面'
+      : 'Accepted · Safe to close this tab';
   const suffix = rateSuffix(rate);
   const finalizing = finalizingPercentFor(value);
   if (finalizing !== null) {

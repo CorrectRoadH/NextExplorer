@@ -10,6 +10,7 @@ const mediaRoutes = require('./media.ts');
 
 const router = express.Router();
 
+router.use(require('./jobs.ts'));
 router.use(fileRoutes);
 router.use(folderRoutes);
 router.use(renameRoutes);

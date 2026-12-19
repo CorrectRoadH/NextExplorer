@@ -1,3 +1,4 @@
+import { canQueue } from '@/api/fileJobs';
 import {
   normalizePath,
   deleteItemsStream,
@@ -54,7 +55,12 @@ export const createOperations = ({
 
   const del = async (
     items = selection.selectedItems.value,
-    options: { onlyofficeWarningShown?: any; permanent?: any } = {}
+    options: {
+      requireTrash?: boolean;
+      permanentPaths?: string[];
+      onlyofficeWarningShown?: any;
+      permanent?: any;
+    } = {}
   ) => {
     const payload = serializeItems(items);
     if (payload.length === 0) return;
@@ -69,6 +75,7 @@ export const createOperations = ({
     const controller = new AbortController();
     const operationId = operationTasksStore.startOperation({
       type: 'delete',
+      ...(canQueue(payload) ? { phase: 'submitting' } : {}),
       itemCount: payload.length,
       cancellable: true,
       cancel: () => controller.abort(),
@@ -77,6 +84,9 @@ export const createOperations = ({
     try {
       const deletion = deleteItemsStream(payload, {
         signal: controller.signal,
+        ...(options.permanentPaths
+          ? { permanentPaths: options.permanentPaths, requireTrash: options.requireTrash }
+          : {}),
         permanent: options.permanent === true,
         onEvent: (event) => {
           if (event.type === 'start') {

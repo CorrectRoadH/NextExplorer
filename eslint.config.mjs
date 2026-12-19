@@ -54,7 +54,7 @@ const mayDeleteFromDisk = [
   // The hidden folder it extracts into, which it made itself and which never
   // holds anything but what came out of the archive.
   'backend/src/routes/archive.ts',
-  'backend/src/routes/zip.ts',
+  'backend/src/services/archiveOperations.ts',
   'backend/src/scripts/**',
 ];
 

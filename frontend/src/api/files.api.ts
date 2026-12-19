@@ -1,3 +1,4 @@
+import { canQueue, runJob } from './fileJobs';
 import {
   requestJson,
   requestRaw,
@@ -208,6 +209,7 @@ async function copyItems(
   destination,
   options: { signal?: AbortSignal; onEvent?: (...args: any[]) => unknown } = {}
 ) {
+  if (canQueue(items, destination)) return runJob({ type: 'copy', items, destination }, options);
   const results = await streamInBatches(
     items,
     TRANSFER_BATCH_SIZE,
@@ -238,6 +240,7 @@ async function moveItems(
   destination,
   options: { signal?: AbortSignal; onEvent?: (...args: any[]) => unknown } = {}
 ) {
+  if (canQueue(items, destination)) return runJob({ type: 'move', items, destination }, options);
   const results = await streamInBatches(
     items,
     TRANSFER_BATCH_SIZE,
@@ -277,8 +280,29 @@ async function deleteItems(items, options = {}) {
 
 async function deleteItemsStream(
   items,
-  options: { permanent?: boolean; signal?: AbortSignal; onEvent?: (...args: any[]) => unknown } = {}
+  options: {
+    requireTrash?: boolean;
+    permanentPaths?: string[];
+    permanent?: boolean;
+    signal?: AbortSignal;
+    onEvent?: (...args: any[]) => unknown;
+  } = {}
 ) {
+  if (canQueue(items)) {
+    const permanent = new Set(options.permanentPaths);
+    return runJob(
+      {
+        type: 'delete',
+        requireTrash: options.requireTrash,
+        items: items.map((item) => ({
+          ...item,
+          permanent:
+            options.permanent === true || permanent.has(normalizePath(item.path + '/' + item.name)),
+        })),
+      },
+      options
+    );
+  }
   const results = await streamInBatches(
     items,
     DELETE_STREAM_BATCH_SIZE,
@@ -580,6 +604,16 @@ async function extractZip(
   }
   // The endpoint streams NDJSON progress events (start/progress/done/error),
   // like the copy/move endpoints; `onEvent` receives each intermediate event.
+  if (canQueue([], normalizedPath))
+    return runJob(
+      {
+        type: 'extract',
+        path: normalizedPath,
+        destination: options.destination,
+        password: options.password,
+      },
+      options
+    );
   return requestStream('/api/files/zip/extract', {
     method: 'POST',
     body: JSON.stringify({
@@ -609,6 +643,7 @@ async function compressToZip(
 
   // The endpoint streams NDJSON progress events (start/progress/done/error),
   // like the extract and copy/move endpoints.
+  if (canQueue(items, destination)) return runJob({ type: 'compress', ...payload }, options);
   return requestStream('/api/files/zip/compress', {
     method: 'POST',
     body: JSON.stringify(payload),

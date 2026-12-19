@@ -1,3 +1,4 @@
+import { canQueue } from '@/api/fileJobs';
 import { computed, ref } from 'vue';
 import { useFileActions } from '@/composables/fileActions';
 import { getDeleteImpact, normalizePath } from '@/api';
@@ -160,8 +161,24 @@ export function useDeleteConfirm() {
     const items = pendingItems.value;
     const plan = trashPlan.value;
     const forGood = permanent === true ? items : plan?.enabled ? plan.permanent : [];
-    const toTrash = items.filter((item) => !forGood.includes(item));
+    const permanentItems = new Set(forGood);
+    const toTrash = items.filter((item) => !permanentItems.has(item));
 
+    if (canQueue(items)) {
+      closeDeleteConfirm();
+      try {
+        const response = await actions.deleteNow(items, {
+          onlyofficeWarningShown: true,
+          permanentPaths: forGood.map(pathOf),
+          requireTrash: !!plan?.enabled && toTrash.length > 0,
+        });
+        const kept = collectKept(response, items);
+        if (kept.length) keptItems.value = [...keptItems.value, ...kept];
+      } catch (err) {
+        console.error('Delete operation failed', err);
+      }
+      return;
+    }
     isDeleting.value = true;
     isDeleteConfirmOpen.value = false;
     try {
@@ -187,7 +204,7 @@ export function useDeleteConfirm() {
     const items = keptItems.value;
     if (items.length === 0 || isDeleting.value) return;
     keptItems.value = [];
-    isDeleting.value = true;
+    isDeleting.value = !canQueue(items);
     try {
       await actions.deleteNow(
         items.map(({ name, path, kind }) => ({ name, path, kind })),

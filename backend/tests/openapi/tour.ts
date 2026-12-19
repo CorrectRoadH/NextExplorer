@@ -339,6 +339,23 @@ const tour = async (app, { volume, requireFresh }) => {
       .post('/api/files/rename')
       .send({ path: 'Documents', name: 'nouveau.txt', newName: 'renomme.txt' })
   );
+  await fs.writeFile(path.join(volume, 'Documents', 'job.txt'), 'test');
+  const job = await call(
+    'POST /api/files/jobs',
+    admin
+      .post('/api/files/jobs')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({ type: 'delete', items: [{ path: 'Documents', name: 'job.txt', permanent: true }] })
+  );
+  await call('GET /api/files/jobs', admin.get('/api/files/jobs'));
+  await call('GET /api/files/jobs/{id}', admin.get('/api/files/jobs/' + job.body.id));
+  await call(
+    'POST /api/files/jobs/{id}/cancel',
+    admin
+      .post('/api/files/jobs/' + job.body.id + '/cancel')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({})
+  );
   await call(
     'POST /api/files/copy',
     admin.post('/api/files/copy').send({

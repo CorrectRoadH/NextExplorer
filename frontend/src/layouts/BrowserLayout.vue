@@ -6,6 +6,7 @@ import VolMenu from '@/components/VolMenu.vue';
 import TerminalMenu from '@/components/TerminalMenu.vue';
 import SharesMenu from '@/components/SharesMenu.vue';
 import TrashMenu from '@/components/TrashMenu.vue';
+import FileJobs from '@/components/FileJobs.vue';
 import ClipboardProgress from '@/components/ClipboardProgress.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import NotificationToastContainer from '@/components/NotificationToastContainer.vue';
@@ -184,6 +185,7 @@ const handleGuestLogin = () => {
         <FavMenu v-if="!auth.isGuest && showSidebarFavorites" />
         <SharesMenu v-if="!auth.isGuest && showSidebarShares" />
         <VolMenu v-if="!auth.isGuest" />
+        <FileJobs />
         <TrashMenu v-if="!auth.isGuest && featuresStore.trashEnabled" />
         <TerminalMenu v-if="featuresStore.terminalEnabled && showSidebarTools" />
       </div>

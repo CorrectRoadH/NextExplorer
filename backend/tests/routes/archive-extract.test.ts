@@ -65,6 +65,7 @@ const buildApp = ({ user }: { user?: any } = {}) => {
 
   clearModuleCache('src/config/env');
   clearModuleCache('src/config/index');
+  clearModuleCache('src/services/archiveOperations');
 
   const zipRoutes = envContext.requireFresh('src/routes/zip');
   const { errorHandler } = envContext.requireFresh('src/middleware/errorHandler');
@@ -450,6 +451,7 @@ describe('Archive extraction', () => {
       else process.env.ARCHIVE_EXTENSIONS = value;
       clearModuleCache('src/config/env');
       clearModuleCache('src/config/index');
+      clearModuleCache('src/services/archiveOperations');
       const config = envContext.requireFresh('src/config/index');
       if (previous === undefined) delete process.env.ARCHIVE_EXTENSIONS;
       else process.env.ARCHIVE_EXTENSIONS = previous;

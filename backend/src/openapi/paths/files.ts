@@ -13,6 +13,7 @@ const {
   stream,
   errors,
   query,
+  pathParam,
   header,
   body,
   op,
@@ -70,7 +71,78 @@ const deleteResult = obj(
 
 const tusHeaders = [header('Tus-Resumable', '`1.0.0`.', { type: 'string', const: '1.0.0' }, true)];
 
+const job = obj(
+  {
+    id: str(),
+    type: str(),
+    state: str(),
+    name: str(),
+    count: int(),
+    created: int(),
+    updated: int(),
+    progress: obj({}, [], { additionalProperties: true }),
+    result: nullable(obj({}, [], { additionalProperties: true })),
+    error: nullable(str()),
+    code: nullable(str()),
+  },
+  ['id', 'type', 'state']
+);
+const jobParams = [pathParam('id', 'Owned job identifier')];
 module.exports = {
+  '/api/files/jobs': {
+    get: op({
+      id: 'listFileJobs',
+      summary: 'List active and recent operations',
+      tag: TAG,
+      access: 'account',
+      responses: { 200: json(arrayOf(job)), ...errors(401, 403) },
+    }),
+    post: op({
+      id: 'submitFileJob',
+      summary: 'Queue a background file operation',
+      description:
+        'Send X-Requested-With: XMLHttpRequest. After acceptance, closing the client does not cancel work.',
+      tag: TAG,
+      access: 'account',
+      body: body(
+        obj(
+          {
+            type: str('delete, copy, move, compress or extract'),
+            items: arrayOf(obj({ path: str(), name: str(), permanent: bool() }, ['path', 'name'])),
+            path: str(),
+            destination: str(),
+            name: str(),
+            requireTrash: bool(),
+            password: str(),
+          },
+          ['type']
+        )
+      ),
+      responses: { 202: json(job), ...errors(400, 401, 403, 404, 409) },
+    }),
+  },
+  '/api/files/jobs/{id}': {
+    get: op({
+      id: 'getFileJob',
+      summary: 'Read job status and result',
+      params: jobParams,
+      tag: TAG,
+      access: 'account',
+      responses: { 200: json(job), ...errors(401, 403, 404) },
+    }),
+  },
+  '/api/files/jobs/{id}/cancel': {
+    post: op({
+      id: 'cancelFileJob',
+      summary: 'Stop remaining job work',
+      params: jobParams,
+      tag: TAG,
+      access: 'account',
+      body: body(obj({}, [])),
+      responses: { 200: json(job), ...errors(401, 403, 404) },
+    }),
+  },
+
   '/api/files/folder': {
     post: op({
       id: 'createFolder',
