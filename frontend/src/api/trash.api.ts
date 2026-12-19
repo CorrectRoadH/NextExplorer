@@ -1,3 +1,4 @@
+import { canQueue, runJob } from './fileJobs';
 import { requestJson, requestStream } from './http';
 
 /**
@@ -15,6 +16,7 @@ async function getTrash() {
 
 /** `shares`: what becomes of the share links the items kept — 'restore' or 'drop'. */
 async function restoreTrashItems(ids, { shares }: { shares?: any } = {}) {
+  if (canQueue([])) return runJob({ type: 'restore', ids, shares }, {});
   return post('/api/trash/restore', shares ? { ids, shares } : { ids });
 }
 
@@ -39,6 +41,7 @@ async function getTrashFileText(id, entryPath = '') {
 
 /** Put back entries from inside a deleted folder; the rest of it stays in the trash. */
 async function restoreTrashEntries(id, paths, { shares }: { shares?: any } = {}) {
+  if (canQueue([])) return runJob({ type: 'restore', id, paths, shares }, {});
   return post(
     `/api/trash/items/${encodeURIComponent(id)}/restore`,
     shares ? { paths, shares } : { paths }
@@ -59,6 +62,8 @@ async function restoreTrashItemsTo(
     shares,
   }: { onEvent?: (...args: any[]) => unknown; signal?: AbortSignal; shares?: any } = {}
 ) {
+  if (canQueue([], destination))
+    return runJob({ type: 'restore', ids, destination, shares }, { signal, onEvent });
   return requestStream('/api/trash/restore-to', {
     method: 'POST',
     body: JSON.stringify(shares ? { ids, destination, shares } : { ids, destination }),
@@ -78,6 +83,8 @@ async function restoreTrashEntriesTo(
     shares,
   }: { onEvent?: (...args: any[]) => unknown; signal?: AbortSignal; shares?: any } = {}
 ) {
+  if (canQueue([], destination))
+    return runJob({ type: 'restore', id, paths, destination, shares }, { signal, onEvent });
   return requestStream(`/api/trash/items/${encodeURIComponent(id)}/restore-to`, {
     method: 'POST',
     body: JSON.stringify(shares ? { paths, destination, shares } : { paths, destination }),
@@ -90,10 +97,12 @@ async function deleteTrashItems(
   ids,
   { forgetUnavailable = false }: { forgetUnavailable?: any } = {}
 ) {
+  if (canQueue([])) return runJob({ type: 'purge', ids, forgetUnavailable }, {});
   return post('/api/trash/delete', forgetUnavailable ? { ids, forgetUnavailable: true } : { ids });
 }
 
 async function emptyTrash() {
+  if (canQueue([])) return runJob({ type: 'emptyTrash' }, {});
   return post('/api/trash/empty');
 }
 

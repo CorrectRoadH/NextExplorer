@@ -319,6 +319,8 @@ const restoreItems = async (ids, context, { shares }: { shares?: any } = {}) => 
   const results = [];
 
   for (const id of validateIds(ids)) {
+    if (context.signal?.aborted) break;
+    context.report?.({ completedItems: results.length });
     const item = findVisible(db, id, user);
     if (!item) {
       results.push({ id, status: 'not-found' });
@@ -491,6 +493,8 @@ const restoreEntries = async (id, paths, context, { shares }: { shares?: any } =
   const keptInFolder = await trashShares.listForItem(item.id);
   const results = [];
   for (const entry of entries) {
+    if (context.signal?.aborted) break;
+    context.report?.({ completedItems: results.length });
     const name = path.posix.basename(entry);
     let outcome;
     try {
@@ -764,6 +768,8 @@ const purgeItems = async (
   const results = [];
 
   for (const id of validateIds(ids)) {
+    if (context.signal?.aborted) break;
+    context.report?.({ completedItems: results.length });
     const item = findVisible(db, id, user);
     if (!item) {
       results.push({ id, status: 'not-found' });
@@ -780,14 +786,17 @@ const purgeItems = async (
 };
 
 /** Everything this person can see in the trash, removed for good. */
-const emptyTrash = async (context) => {
+const emptyTrash = async (context, selection?: Set<string>) => {
   const user = requireUser(context);
   const db = await getDb();
   const summary = { purged: 0, unavailable: 0, failed: 0 };
 
   for (const item of store.listItems(db)) {
+    if (context.signal?.aborted) break;
+    if (selection && !selection.has(item.id)) continue;
     if (item.state !== 'trashed' || !visibleTo(item, user)) continue;
     try {
+      context.report?.({ completedItems: summary.purged + summary.failed + summary.unavailable });
       const outcome = await operations.purgeItem(item.id);
       if (outcome.status === 'purged') summary.purged += 1;
       else if (outcome.status === 'unavailable') summary.unavailable += 1;
@@ -818,6 +827,9 @@ const verifyAll = async () => {
 const suspendShares = (itemId, source, shareIds) => trashShares.suspend(itemId, source, shareIds);
 
 module.exports = {
+  validateIds,
+  validateEntryPaths,
+  validateSharesChoice,
   attributionFor,
   suspendShares,
   budgetResolver,

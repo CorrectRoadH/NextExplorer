@@ -76,6 +76,7 @@ const job = obj(
     id: str(),
     type: str(),
     state: str(),
+    hasResult: bool(),
     name: str(),
     count: int(),
     created: int(),
@@ -107,7 +108,15 @@ module.exports = {
       body: body(
         obj(
           {
-            type: str('delete, copy, move, compress or extract'),
+            type: str(
+              'delete, copy, move, compress, extract, extractEntries, restore, purge or emptyTrash'
+            ),
+            entries: arrayOf(str()),
+            ids: arrayOf(str()),
+            id: str(),
+            paths: arrayOf(str()),
+            shares: str(),
+            forgetUnavailable: bool(),
             items: arrayOf(obj({ path: str(), name: str(), permanent: bool() }, ['path', 'name'])),
             path: str(),
             destination: str(),

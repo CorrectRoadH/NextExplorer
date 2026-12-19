@@ -17,6 +17,7 @@ export type Job = {
     name?: string;
   };
   result?: any;
+  hasResult?: boolean;
   error?: string;
   code?: string;
 };
@@ -114,7 +115,13 @@ export async function runJob(body: Record<string, unknown>, options: Options) {
   };
   if (options.signal?.aborted) cancel();
   options.signal?.addEventListener('abort', cancel, { once: true });
-  options.onEvent?.({ type: 'start', phase: 'accepted', totalItems: job.count, name: job.name });
+  options.onEvent?.({
+    type: 'start',
+    jobId: job.id,
+    phase: 'accepted',
+    totalItems: job.count,
+    name: job.name,
+  });
   return new Promise<any>((resolve, reject) => {
     listeners.set(job.id, (current) => {
       if (pending(current)) {
@@ -135,4 +142,16 @@ export async function runJob(body: Record<string, unknown>, options: Options) {
     });
     schedule(150);
   });
+}
+
+export function acceptPluginJob(job: Job) {
+  if (!jobOwner.value) return;
+  jobs.value = [job, ...jobs.value.filter((item) => item.id !== job.id)];
+  showJobs.value = true;
+  schedule(150);
+}
+export async function pluginResult(id: string) {
+  const owner = version;
+  const job: Job = await requestJson(endpoint + '/' + encodeURIComponent(id));
+  return owner === version ? job.result?.text : '';
 }

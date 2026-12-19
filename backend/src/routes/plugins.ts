@@ -36,6 +36,85 @@ router.post('/market/manage', ensureAdmin, requireSession, async (req, res) => {
   res.json(await market.change(req.body));
 });
 
+const { getQueue } = require('../services/fileJobs.ts');
+const { identity, verify } = require('../services/fileJobOperations.ts');
+
+async function selection(plugin, paths, user, sizes: number[] = []) {
+  const files: string[] = [];
+  for (const name of paths) {
+    if (
+      typeof name !== 'string' ||
+      name.includes('\\') ||
+      name.split('/').some((part) => !part || part === '..' || part === '.') ||
+      name.startsWith('share/')
+    )
+      throw new ValidationError('Expected a logical path.');
+    const { accessInfo, resolved } = await resolvePathWithAccess({ user }, name);
+    if (
+      !resolved ||
+      resolved.shareInfo ||
+      !accessInfo.canAccess ||
+      !accessInfo.canRead ||
+      !accessInfo.canDownload
+    )
+      throw new ForbiddenError('Download permission required.');
+    const file = resolved.absolutePath;
+    const stat = await fs.lstat(file);
+    if (
+      (await fs.realpath(file)) !== file ||
+      !(plugin.kind === 'directory' ? stat.isDirectory() : stat.isFile()) ||
+      (plugin.extensions && !plugin.extensions.includes(path.extname(file).toLowerCase()))
+    )
+      throw new ValidationError('Unsupported plugin target.');
+    files.push(file);
+    sizes.push(stat.size);
+  }
+  return files;
+}
+
+async function enqueuePlugin(plugin, paths, files, input, user) {
+  const saved = await Promise.all(files.map((file) => identity(file)));
+  return (await getQueue()).submitTask(user, {
+    type: 'plugin',
+    name: plugin.label.slice(0, 160),
+    count: files.length,
+    resources: files,
+    async execute(fresh, signal, report) {
+      if (!fresh.roles?.includes('admin')) throw new ForbiddenError();
+      const current = await selection(plugin, paths, fresh);
+      await Promise.all(current.map(async (file, i) => verify(saved[i], await identity(file))));
+      if (plugin.matches && !(await plugin.matches({ paths: current })))
+        throw new ValidationError('Unsupported plugin target.');
+      signal.throwIfAborted();
+      if (plugins.get(plugin.id) !== plugin) throw new ForbiddenError('Plugin changed.');
+      const result = await plugin.run({
+        paths: current,
+        userId: String(fresh.id),
+        input,
+        signal,
+        report: ({ completedItems, currentName, percent }) => {
+          if (
+            Number.isInteger(completedItems) &&
+            Number.isFinite(percent) &&
+            typeof currentName === 'string'
+          )
+            report({
+              completedItems: Math.max(0, Math.min(current.length, completedItems)),
+              currentName: currentName.slice(0, 255),
+              percent: Math.max(0, Math.min(100, percent)),
+            });
+        },
+      });
+      if (typeof result.text !== 'string' || result.password || result.choices)
+        throw new Error('Expected a task result');
+      return {
+        text: result.text.slice(0, 16384),
+        outcome: ['partial', 'failed'].includes(result.outcome) ? result.outcome : 'done',
+      };
+    },
+  });
+}
+
 let active = 0;
 router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
   if (!req.is('application/json') || req.get('X-Requested-With') !== 'XMLHttpRequest')
@@ -73,39 +152,17 @@ router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
   const abort = () => controller.abort();
   res.once('close', abort);
   try {
-    const files: string[] = [];
-    for (const name of paths) {
-      if (
-        typeof name !== 'string' ||
-        name.includes('\\') ||
-        name.split('/').some((part) => !part || part === '..' || part === '.') ||
-        name.startsWith('share/')
-      )
-        throw new ValidationError('Expected a logical path.');
-      const { accessInfo, resolved } = await resolvePathWithAccess({ user: req.user }, name);
-      if (
-        !resolved ||
-        resolved.shareInfo ||
-        !accessInfo.canAccess ||
-        !accessInfo.canRead ||
-        !accessInfo.canDownload
-      )
-        throw new ForbiddenError('Download permission required.');
-      const file = resolved.absolutePath;
-      const stat = await fs.lstat(file);
-      if (
-        (await fs.realpath(file)) !== file ||
-        !(plugin.kind === 'directory' ? stat.isDirectory() : stat.isFile()) ||
-        (plugin.extensions && !plugin.extensions.includes(path.extname(file).toLowerCase()))
-      )
-        throw new ValidationError('Unsupported plugin target.');
-      files.push(file);
+    const sizes: number[] = [];
+    const files = await selection(plugin, paths, req.user, sizes);
+    const matched = !plugin.matches || (await plugin.matches({ paths: files }));
+    if (controller.signal.aborted) return;
+    if (probe) return res.json({ matched });
+    if (!matched) throw new ValidationError('Unsupported plugin target.');
+    if (!browse && plugin.background?.(input, sizes) === true) {
+      const job = await enqueuePlugin(plugin, paths, files, input, req.user);
+      return res.status(202).json({ job });
     }
     try {
-      const matched = !plugin.matches || (await plugin.matches({ paths: files }));
-      if (controller.signal.aborted) return;
-      if (probe) return res.json({ matched });
-      if (!matched) return res.status(400).json({ error: 'Unsupported plugin target.' });
       const result = await plugin.run({
         paths: files,
         input,

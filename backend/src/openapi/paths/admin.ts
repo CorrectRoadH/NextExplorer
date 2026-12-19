@@ -510,6 +510,13 @@ module.exports = {
         )
       ),
       responses: {
+        202: json(
+          obj({
+            job: obj({ id: str(), type: str(), state: str() }, ['id', 'type', 'state'], {
+              additionalProperties: true,
+            }),
+          })
+        ),
         200: json(
           obj(
             {

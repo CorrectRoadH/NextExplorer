@@ -425,6 +425,8 @@ const restoreElsewhere = async ({ entries = false }: { entries?: any } = {}) => 
     cancel: () => controller.abort(),
   });
   const onEvent = (event) => {
+    if (event?.jobId && operationId)
+      operationTasks.updateOperation(operationId, { jobId: event.jobId });
     if (event?.type !== 'start' && event?.type !== 'progress') return;
     operationTasks.updateOperation(operationId, {
       totalBytes: Number(event.totalBytes) || 0,

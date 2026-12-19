@@ -50,3 +50,21 @@ See [the module contract](https://github.com/CorrectRoadH/NextExplorer/blob/main
 A directory plugin may provide an async matches({paths}) predicate. GET /api/plugins advertises conditional actions. POST /api/plugins/:id with probe=true checks the same session, selection and filesystem permissions as execution, then returns only matched. Hide the action until a positive result for the current selection. Recheck on every execution before requesting credentials.
 
 For a structured browser, the first password response returns snapshots (id, time, hostname, paths). The Vue dialog keeps the password only in component memory until close, unmount or an idle timeout of five minutes. Each navigation POST sends the original paths, input and browse (snapshot ID, absolute virtual path, operation list or preview). The server stores no password or browsing session. Navigation returns direct child entries (name, type and size) or bounded text or raster image data. Escape text, exclude active content, links and special nodes. No host path, CLI arguments, executable HTML, restore or write operations are exposed. Snapshot filtering uses the browser's local calendar dates, inclusive. Existing text, choice and password actions remain compatible.
+
+## Choosing an extension point
+
+| Where code runs | Example | How to add one |
+| --- | --- | --- |
+| Browser | EPUB and MOBI readers | Export a PreviewPlugin from `frontend/src/plugins/preview/*.plugin.ts`. Match a file extension and lazy-load its Vue component. Menu actions use `plugins/menu/*.plugin.ts`. |
+| Server | SHA-256 | Publish a reviewed `.plugin.ts` action with a pinned checksum. Return plain text or request a choice in the dialog. |
+| Both | Snapshot browser | Return structured snapshot data. A bundled ResultPlugin in `frontend/src/plugins/results/*.plugin.ts` maps that response to Vue props. Add new data fields to both contracts and the API description together. |
+
+Browser modules ship with the application build. Catalog updates only install server actions. A server action cannot send a component name, URL or script to load as the view.
+
+Click an EPUB or MOBI file to read it locally. The reader requires download permission and accepts unprotected files up to 64 MiB. Use the chapter selector or arrows and the text size controls. Chapter numbers stand in for missing titles. The reader simplifies formatting, skips remote media and ignores scripts. Closing the preview terminates its worker.
+
+### Long-running actions
+
+Define a synchronous `background(input, sizes)` predicate. Sizes are in bytes in selection order. Return true only for a confirmed, non-interactive operation. The bundled checksum action queues files of 16 MiB or more. Other calls can complete in the dialog.
+
+Inside `run`, pass the supplied `signal` to streams or child processes. Call `report?.({ currentName, completedItems, percent })` with progress. Return `{ text, outcome }` with outcome `done`, `partial` or `failed`. Only the first 16,384 characters of text are retained. Keep credentials, private command output and passwords out of progress and results. See [Background tasks](./file-jobs) for retention and interruption behavior.

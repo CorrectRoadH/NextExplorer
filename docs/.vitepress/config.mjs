@@ -39,6 +39,7 @@ export default defineConfig({
           { text: 'Experience', link: '/experience/features' },
           { text: 'User Workflows', link: '/experience/workflows' },
           { text: 'Plugin sources', link: '/experience/plugin-sources' },
+          { text: 'Background tasks', link: '/experience/file-jobs' },
           { text: 'Context menu plugins', link: '/experience/menu-plugins' },
           {
             text: 'Personal user folders',
@@ -106,6 +107,7 @@ export default defineConfig({
           { text: 'Features', link: '/experience/features' },
           { text: 'User Workflows', link: '/experience/workflows' },
           { text: 'Plugin sources', link: '/experience/plugin-sources' },
+          { text: 'Background tasks', link: '/experience/file-jobs' },
           { text: 'Context menu plugins', link: '/experience/menu-plugins' },
           {
             text: 'Personal user folders',

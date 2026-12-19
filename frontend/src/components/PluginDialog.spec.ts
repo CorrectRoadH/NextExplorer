@@ -125,3 +125,28 @@ it('opens an HTTPS authorization link in a separate tab and submits the only cho
     wrapper.unmount();
   }
 });
+
+it('hands an accepted job to the monitor without cancelling it when the dialog closes', async () => {
+  const { connectJobs, showJobs, jobs } = await import('@/api/fileJobs');
+  const api = vi.mocked(requestJson).mockReset();
+  const job = { id: 'task', type: 'plugin', state: 'queued', progress: {} };
+  api.mockResolvedValueOnce([]).mockResolvedValueOnce({ job });
+  connectJobs('admin', () => {});
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: { en: { common: { close: 'Close', loadingEllipsis: 'Loading…' } } },
+  });
+  const wrapper = mount(PluginDialog, { attachTo: document.body, global: { plugins: [i18n] } });
+  try {
+    await wrapper.vm.open('example', 'Example', ['Books/test']);
+    await flushPromises();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(showJobs.value).toBe(true);
+    expect(jobs.value).toEqual([job]);
+    expect(api.mock.calls.some(([path]) => path.endsWith('/cancel'))).toBe(false);
+  } finally {
+    wrapper.unmount();
+    connectJobs('', () => {});
+  }
+});

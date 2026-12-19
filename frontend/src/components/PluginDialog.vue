@@ -1,21 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { acceptPluginJob } from '@/api/fileJobs';
 import { requestJson } from '@/api/http';
-import SnapshotBrowser, { type Snapshot, type BrowseRequest } from './SnapshotBrowser.vue';
+import { resultView, type Result } from '@/plugins/results';
+import type { BrowseRequest } from './SnapshotBrowser.vue';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline';
 import ModalDialog from './ModalDialog.vue';
 
-type Result = {
-  snapshots?: Snapshot[];
-  text?: string;
-  password?: boolean;
-  choices?: { value: string; label: string }[];
-};
 const { t } = useI18n();
 const action = ref<{ id: string; label: string; paths: string[] } | null>(null);
 const answer = ref('');
 const result = ref<Result | null>(null);
+const view = computed(() => resultView(result.value, navigate));
 const singleChoice = computed(() =>
   result.value?.choices?.length === 1 ? result.value.choices[0] : null
 );
@@ -81,6 +78,11 @@ async function submit() {
   try {
     const response = await pending;
     if (current !== controller) return;
+    if (response.job) {
+      close();
+      acceptPluginJob(response.job);
+      return;
+    }
     if (!response.snapshots) password = '';
     if (response.password || response.snapshots) touch();
     result.value = response;
@@ -96,19 +98,9 @@ function open(id: string, label: string, paths: string[]) {
 defineExpose({ open, close });
 </script>
 <template>
-  <ModalDialog
-    :wide="!!result?.snapshots"
-    :flush="!!result?.snapshots"
-    :model-value="!!action"
-    @update:model-value="close"
-  >
+  <ModalDialog :wide="!!view" :flush="!!view" :model-value="!!action" @update:model-value="close">
     <template #title>{{ action?.label }}</template>
-    <SnapshotBrowser
-      v-if="result?.snapshots"
-      :snapshots="result.snapshots"
-      :navigate="navigate"
-      @activity="touch"
-    />
+    <component v-if="view" :is="view.component" v-bind="view.props" @activity="touch" />
     <form v-else @submit.prevent="(answer || singleChoice) && submit()">
       <p
         class="max-h-[45vh] overflow-auto whitespace-pre-wrap break-all text-sm"

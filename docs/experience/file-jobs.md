@@ -11,3 +11,13 @@ Queued jobs with verified unchanged targets may resume after restart. Interrupte
 Open **Background tasks** in the sidebar to see active operations and up to 40 recent records from the last 24 hours. Check that the operation has been accepted before leaving the page. Use **Cancel** to stop remaining work. If a job was interrupted, inspect both the source and destination before submitting a new operation.
 
 A selection can contain up to 20,000 items within the configured JSON body limit. The server accepts at most 16 outstanding jobs per user and 64 across the instance. Each background deletion uses at most two removal workers, subject to the configured bulk deletion concurrency. The service checks filesystem identity using the real path, device, inode and birth time, plus change time for sources. It rejects symlink entries and overlapping selections. The check occurs before execution. It cannot prevent concurrent external writes. Avoid changing the same tree through other applications while a job is running.
+
+## Task adapters and plugins
+
+Use one SQLite queue, one concurrency limit and one owner-scoped monitor. An adapter prepares a plan, declares the paths it uses and runs it with fresh permissions, progress and a cooperative abort signal. Existing file jobs retain their restart rules. Additional adapters cover archive selections, trash operations and explicitly opted-in plugin work. Interrupt these jobs on restart rather than replaying an external side effect. Do not persist plugin input, credentials or executable code.
+
+A trusted server plugin can opt in via background(input, sizes). Only the existing admin plugin route can enqueue it, after the usual selection checks. The active plugin instance and input live only in the worker process. Recheck admin role, plugin identity, selection permissions and filesystem identity before execution. A 202 carries the job identifier. The task panel owns progress, cancellation and bounded plain text results. Cancelling cannot retract an upload. Keep interactive authentication, destination selection, password prompts and read-only browsing in the dialog.
+
+Browser plugins are reviewed TypeScript modules bundled by Vite. Preview plugins can register file formats and lazy components. Server plugins can run alone or pair with bundled components through typed responses. Never evaluate downloaded browser code. Browser-owned uploads and downloads share the panel, with their existing page lifetime and controls. Show their lifetime separately and avoid counting an accepted server job twice.
+
+The ebook preview reads unprotected EPUB and MOBI with maintained parsers. Only display cleaned chapter content and safe local resources. No scripts, remote book requests or writes to the source.

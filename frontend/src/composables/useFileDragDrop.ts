@@ -360,6 +360,8 @@ export function useFileDragDrop() {
       });
 
       const onTransferEvent = (streamEvent) => {
+        if (streamEvent?.jobId && operationId)
+          operationTasksStore.updateOperation(operationId, { jobId: streamEvent.jobId });
         if (!streamEvent) return;
         if (streamEvent.type === 'start') {
           operationTasksStore.updateOperation(operationId, {

@@ -7,14 +7,17 @@ type Action = {
   kind: 'file' | 'directory';
   multiple?: boolean;
   extensions?: string[];
+  background?(input: string, sizes: number[]): boolean;
   matches?(context: { paths: string[] }): Promise<boolean>;
   run(context: {
     paths: string[];
     userId: string;
     input: string;
     signal: AbortSignal;
+    report?(progress: { completedItems: number; currentName: string; percent: number }): void;
     browse?: { operation: 'list' | 'preview'; snapshot: string; path: string };
   }): Promise<{
+    outcome?: 'done' | 'partial' | 'failed';
     text?: string;
     snapshots?: { id: string; time: string; hostname: string; paths: string[] }[];
     entries?: { name: string; type: string; size?: number }[];
@@ -33,6 +36,7 @@ function loadAction(entry: string): Action {
     typeof plugin.label !== 'string' ||
     !plugin.label.trim() ||
     !['file', 'directory'].includes(plugin.kind) ||
+    (plugin.background !== undefined && typeof plugin.background !== 'function') ||
     (plugin.matches !== undefined && typeof plugin.matches !== 'function') ||
     typeof plugin.run !== 'function' ||
     (plugin.multiple !== undefined && typeof plugin.multiple !== 'boolean') ||

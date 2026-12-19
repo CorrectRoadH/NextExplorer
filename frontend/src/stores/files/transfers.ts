@@ -114,6 +114,8 @@ export const createTransfers = ({
     // Fold streamed transfer events into the reactive operation so the progress
     // bar tracks real bytes copied against the pre-computed total.
     const onTransferEvent = (event) => {
+      if (event?.jobId && operationId)
+        operationTasksStore.updateOperation(operationId, { jobId: event.jobId });
       if (!operationId || !event) return;
       if (event.type === 'start') {
         operationTasksStore.updateOperation(operationId, {

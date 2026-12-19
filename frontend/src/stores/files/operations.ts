@@ -89,6 +89,8 @@ export const createOperations = ({
           : {}),
         permanent: options.permanent === true,
         onEvent: (event) => {
+          if (event?.jobId && operationId)
+            operationTasksStore.updateOperation(operationId, { jobId: event.jobId });
           if (event.type === 'start') {
             operationTasksStore.updateOperation(operationId, {
               phase: event.phase || 'preparing',
@@ -191,6 +193,8 @@ export const createOperations = ({
         password: options.password,
         suppressErrorCodes: ['ARCHIVE_PASSWORD_REQUIRED', 'ARCHIVE_INVALID_PASSWORD'],
         onEvent: (event) => {
+          if (event?.jobId && operationId)
+            operationTasksStore.updateOperation(operationId, { jobId: event.jobId });
           if (event?.type === 'progress' && Number.isFinite(event.percent)) {
             operationTasksStore.updateOperation(operationId, { percent: event.percent });
           }
@@ -249,6 +253,8 @@ export const createOperations = ({
     try {
       response = await compressToZipApi(payload, destination, name, {
         onEvent: (event) => {
+          if (event?.jobId && operationId)
+            operationTasksStore.updateOperation(operationId, { jobId: event.jobId });
           if (event?.type === 'start' && event.name) {
             operationTasksStore.updateOperation(operationId, { name: event.name });
           } else if (event?.type === 'progress' && Number.isFinite(event.percent)) {

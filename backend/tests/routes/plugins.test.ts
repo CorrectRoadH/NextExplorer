@@ -86,3 +86,49 @@ it('checks conditional targets before every execution and validates virtual path
     config.PLUGIN_SOURCES = previous;
   }
 });
+
+it('queues opted-in actions, keeps input out of SQLite and returns only bounded text', async () => {
+  const dir = path.join(env.configDir, 'actions');
+  await fs.mkdir(dir);
+  await fs.writeFile(
+    path.join(dir, 'demo.plugin.ts'),
+    `
+ module.exports={id:'demo',kind:'file',label:'Demo',background:input=>input.startsWith('confirmed:'),
+ async run({report,signal}){
+   if(!report)return {text:'choose'};
+   report({completedItems:0,currentName:'example',percent:12});
+   await new Promise(resolve=>setTimeout(resolve,80));
+   signal.throwIfAborted();
+   return {text:'x'.repeat(20000),outcome:'partial',secret:'private'};
+ }}`
+  );
+  const db = await env.requireFresh('src/services/db').getDb();
+  db.prepare(
+    `INSERT INTO users(id,email,username,roles,created_at,updated_at) VALUES('admin','admin@example.org','admin','["admin"]',datetime('now'),datetime('now'))`
+  ).run();
+  const config = env.requireFresh('src/config/env');
+  const previous = config.PLUGIN_SOURCES;
+  config.PLUGIN_SOURCES = dir;
+  env.requireFresh('src/plugins/market');
+  try {
+    const api = request(app());
+    const post = (input) =>
+      api
+        .post('/api/plugins/demo')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({ paths: ['Books/example'], input });
+    expect((await post('').expect(200)).body.text).toBe('choose');
+    const {
+      body: { job },
+    } = await post('confirmed:sensitive').expect(202);
+    const find = () => db.prepare('SELECT * FROM file_jobs WHERE id=?').get(job.id);
+    expect(JSON.stringify(find())).not.toContain('sensitive');
+    expect(JSON.parse(find().plan)).toEqual({ transient: true });
+    for (let i = 0; i < 100 && find().plan; i++)
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    expect(find().state).toBe('partial');
+    expect(JSON.parse(find().result)).toEqual({ text: 'x'.repeat(16384), outcome: 'partial' });
+  } finally {
+    config.PLUGIN_SOURCES = previous;
+  }
+});

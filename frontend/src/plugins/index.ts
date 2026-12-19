@@ -1,3 +1,4 @@
+import { bundledPreviews } from './preview/bundled';
 import type { Pinia } from 'pinia';
 import type { PreviewPlugin } from './contracts';
 import { usePreviewManager } from '@/plugins/preview/manager';
@@ -69,13 +70,7 @@ function registerCorePlugins(manager: ReturnType<typeof usePreviewManager>) {
     videoPreviewPlugin(),
     audioPreviewPlugin(),
     pdfPreviewPlugin(),
-    {
-      id: 'epub-cover',
-      label: 'EPUB',
-      priority: -1,
-      match: ({ extension }) => extension === 'epub',
-      component: () => import('./epub/EpubCover.vue'),
-    },
+    ...bundledPreviews,
     markdownPreviewPlugin(),
     archivePreviewPlugin(),
   ];

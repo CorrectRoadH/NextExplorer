@@ -3096,6 +3096,9 @@
                       "state": {
                         "type": "string"
                       },
+                      "hasResult": {
+                        "type": "boolean"
+                      },
                       "name": {
                         "type": "string"
                       },
@@ -3162,7 +3165,34 @@
                 "properties": {
                   "type": {
                     "type": "string",
-                    "description": "delete, copy, move, compress or extract"
+                    "description": "delete, copy, move, compress, extract, extractEntries, restore, purge or emptyTrash"
+                  },
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "shares": {
+                    "type": "string"
+                  },
+                  "forgetUnavailable": {
+                    "type": "boolean"
                   },
                   "items": {
                     "type": "array",
@@ -3219,6 +3249,9 @@
                     },
                     "state": {
                       "type": "string"
+                    },
+                    "hasResult": {
+                      "type": "boolean"
                     },
                     "name": {
                       "type": "string"
@@ -3313,6 +3346,9 @@
                     },
                     "state": {
                       "type": "string"
+                    },
+                    "hasResult": {
+                      "type": "boolean"
                     },
                     "name": {
                       "type": "string"
@@ -3412,6 +3448,9 @@
                     },
                     "state": {
                       "type": "string"
+                    },
+                    "hasResult": {
+                      "type": "boolean"
                     },
                     "name": {
                       "type": "string"
@@ -11250,6 +11289,34 @@
                           }
                         }
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "type", "state"],
+                      "additionalProperties": true
                     }
                   }
                 }

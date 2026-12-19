@@ -14,7 +14,7 @@ const official = 'https://github.com/CorrectRoadH/NextExplorer-plugins';
 const bundled = path.join(__dirname, 'default');
 const seed = {
   url: official,
-  commit: '43ad6771f39cb3a36f0bdb73105425e89ae5c3fb',
+  commit: '7ea779641919ff06aecdca1c361afa7220997a0a',
   plugins: require('./default/plugins.json').plugins,
 };
 

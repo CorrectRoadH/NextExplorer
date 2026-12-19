@@ -3,6 +3,7 @@
   "compilerOptions": { "strict": true },
   "include": [
     "src/plugins/contracts.ts",
+    "src/plugins/ebook/*.ts",
     "src/plugins/menu/index.ts",
     "src/plugins/menu/*.plugin.ts"
   ]

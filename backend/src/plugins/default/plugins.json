@@ -4,13 +4,19 @@
       "id": "checksum",
       "label": "SHA-256",
       "description": "Calculate a checksum for one file.",
-      "sha256": "56370e8fcc0f63a1eaae2e898179b5082f0bbd8eff982b26075ec113c9f637ed"
+      "sha256": "50f82dd46533b6d28eb5907a19e35bad714afd7954d907ace05d3baed487973e"
     },
     {
       "id": "selection-size",
       "label": "Total file size",
       "description": "Add up the exact byte sizes of up to 20 selected files.",
       "sha256": "a366cad44d0618077f39779e2f1d697636564bd3930bd5162549eff4129f1979"
+    },
+    {
+      "id": "veracrypt",
+      "label": "VeraCrypt · Inspect volume",
+      "description": "Read-only .hc volume details. Requires cryptsetup and kernel crypto support in the server runtime. Not bundled in Docker.",
+      "sha256": "5c8f06cbea85aad869749a826886cb01e1b266ebbc3fff870565862f5e164d06"
     }
   ]
 }

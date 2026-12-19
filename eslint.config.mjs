@@ -53,7 +53,7 @@ const mayDeleteFromDisk = [
   'backend/src/services/brandingLogo.ts',
   // The hidden folder it extracts into, which it made itself and which never
   // holds anything but what came out of the archive.
-  'backend/src/routes/archive.ts',
+  'backend/src/services/archiveSelection.ts',
   'backend/src/services/archiveOperations.ts',
   'backend/src/scripts/**',
 ];

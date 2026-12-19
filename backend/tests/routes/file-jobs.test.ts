@@ -1,5 +1,6 @@
 import { it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
+import { hasSevenZip } from '../helpers/media-tools.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 const { setupTestEnv, createTestApp } = require('../helpers/env-test-utils.ts');
@@ -71,6 +72,17 @@ it('refuses overlapping paths and ignores HTTP disconnects for all five operatio
   }
   expect(await fs.readFile(path.join(root, 'books/book.txt'), 'utf8')).toBe('example');
 });
+it.skipIf(!(await hasSevenZip()))('extracts selected entries using the task queue', async () => {
+  await fs.mkdir(path.join(root, 'picked'));
+  const { body } = await submit({
+    type: 'extractEntries',
+    path: 'Media/books.zip',
+    entries: ['book.txt'],
+    destination: 'Media/picked',
+  }).expect(202);
+  expect((await wait(body.id)).state).toBe('done');
+  expect(await fs.readFile(path.join(root, 'picked/book.txt'), 'utf8')).toBe('example');
+});
 it('checks identity before resuming a queued deletion and never repeats running work', async () => {
   const { prepare } = env.requireFresh('src/services/fileJobOperations');
   const { createQueue } = env.requireFresh('src/services/fileJobs');
@@ -119,4 +131,40 @@ it('runs independent jobs up to the limit, rejects conflicts and cancels queued 
   await new Promise((resolve) => setImmediate(resolve));
   expect(started).toHaveLength(3);
   expect(jobs.every((job) => queue.record(owner.id, job.id).state === 'cancelled')).toBe(true);
+});
+
+it('restores selected trash items and fixes the scope of empty trash at submission', async () => {
+  const remove = async (name) => {
+    await fs.writeFile(path.join(root, name), 'test');
+    const { body } = await submit({
+      type: 'delete',
+      items: [{ path: 'Media', name }],
+      requireTrash: true,
+    }).expect(202);
+    const job = await wait(body.id);
+    expect(job.result.items[0].status).toBe('trashed');
+    return job.result.items[0].trashItemId;
+  };
+  const id = await remove('restore-me');
+  const restore = await submit({ type: 'restore', ids: [id] }).expect(202);
+  expect((await wait(restore.body.id)).state).toBe('done');
+  expect(await fs.readFile(path.join(root, 'restore-me'), 'utf8')).toBe('test');
+  await remove('old');
+  const user = { id: 'admin', roles: ['admin'] };
+  const task = await env
+    .requireFresh('src/services/selectionTasks')
+    .trashTask({ type: 'emptyTrash' }, user, null);
+  const later = await remove('later');
+  const result = await task.execute(user, new AbortController().signal, () => {});
+  expect(result.purged).toBe(1);
+  const purge = await submit({ type: 'purge', ids: [later] }).expect(202);
+  expect((await wait(purge.body.id)).state).toBe('done');
+});
+
+it('marks process-only work interrupted on restart without replay', () => {
+  db.prepare(
+    "INSERT INTO file_jobs(id,owner,type,state,progress,plan,updated) VALUES('external','admin','plugin','queued','{}',?,?)"
+  ).run(JSON.stringify({ transient: true }), Date.now());
+  const queue = env.requireFresh('src/services/fileJobs').createQueue(db);
+  expect(queue.record('admin', 'external').state).toBe('interrupted');
 });

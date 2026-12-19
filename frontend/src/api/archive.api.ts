@@ -1,3 +1,4 @@
+import { canQueue, runJob } from './fileJobs';
 import { buildUrl, normalizePath, requestJson, requestRaw, requestStream } from './http';
 
 /**
@@ -55,6 +56,11 @@ async function extractFromArchive(
   const destination = options.destination
     ? { destination: normalizePath(options.destination) }
     : {};
+  if (canQueue([{ path: normalizePath(path) }], destination.destination))
+    return runJob(
+      { type: 'extractEntries', path: normalizePath(path), entries, ...destination },
+      options
+    );
   return requestStream('/api/archive/extract', {
     method: 'POST',
     body: JSON.stringify({ path: normalizePath(path), entries, ...destination }),

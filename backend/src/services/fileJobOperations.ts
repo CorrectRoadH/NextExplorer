@@ -224,4 +224,4 @@ async function execute(plan, user, signal, progress, password, ip) {
   return result;
 }
 
-module.exports = { prepare, execute, parents };
+module.exports = { prepare, execute, parents, identity, verify, local };

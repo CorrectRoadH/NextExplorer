@@ -8,6 +8,7 @@ import {
   PlusIcon,
   CodeBracketIcon,
 } from '@heroicons/vue/24/outline';
+import { bundledPreviews } from '@/plugins/preview/bundled';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { requestJson } from '@/api/http';
 
@@ -24,12 +25,18 @@ type Source = { url: string; commit: string; plugins: Entry[]; fixed: boolean };
 type Market = { enabled: boolean; sources: Source[]; installed: Installed[] };
 type Operation = 'install' | 'add' | 'refresh' | 'remove' | 'uninstall' | 'enable' | 'disable';
 type Change = { action: Operation; url?: string; id?: string; commit?: string; sha256?: string };
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const zh = computed(() => locale.value.startsWith('zh'));
 const tr = (key: string) => t('market.' + key);
 const tabs = ['marketplace', 'installed', 'sources'] as const;
 const tab = ref<(typeof tabs)[number]>('marketplace');
 const catalog = ref<Market>();
 const query = ref('');
+const browsers = computed(() =>
+  bundledPreviews.filter((p) =>
+    (p.label + ' ' + p.id).toLowerCase().includes(query.value.trim().toLowerCase())
+  )
+);
 const busy = ref(false);
 const error = ref('');
 const pending = ref<Change>();
@@ -122,7 +129,10 @@ onMounted(() => run());
           error = '';
         "
       >
-        {{ tr(name) }} <span v-if="name === 'installed'">{{ catalog?.installed.length }}</span>
+        {{ tr(name) }}
+        <span v-if="name === 'installed'">{{
+          (catalog?.installed.length ?? 0) + bundledPreviews.length
+        }}</span>
       </button>
     </nav>
     <p v-if="error && !pending" role="alert" class="mb-3 text-red-500">
@@ -183,6 +193,32 @@ onMounted(() => run());
           />
         </label>
         <div class="grid gap-3 lg:grid-cols-2">
+          <article
+            v-for="plugin in browsers"
+            :key="'browser:' + plugin.id"
+            class="panel flex flex-col gap-3"
+          >
+            <div class="flex items-center gap-3">
+              <PuzzlePieceIcon class="size-9 rounded-lg bg-blue-500/10 p-2 text-blue-500" />
+              <div class="grow">
+                <h2 class="font-semibold">{{ plugin.label }}</h2>
+                <p class="text-xs text-zinc-500">
+                  {{ zh ? '浏览器 · 内置' : 'Browser · Built in' }}
+                </p>
+              </div>
+              <span
+                class="rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-600 dark:text-emerald-400"
+                >{{ tr('active') }}</span
+              >
+            </div>
+            <p class="text-zinc-600 dark:text-zinc-400">
+              {{
+                zh
+                  ? '单击文件即可阅读，支持切换章节和调整字号。随应用更新。'
+                  : 'Click a book to read, change chapters and adjust text size. Updated with the app.'
+              }}
+            </p>
+          </article>
           <article v-for="row in rows" :key="row.id" class="panel flex flex-col gap-3">
             <div class="flex items-center gap-3">
               <PuzzlePieceIcon
@@ -191,6 +227,7 @@ onMounted(() => run());
               <div class="min-w-0 grow">
                 <h2 class="break-words font-semibold">{{ row.label }}</h2>
                 <p class="break-all text-xs text-zinc-500">
+                  {{ zh ? '服务端' : 'Server' }} ·
                   {{ row.url.replace('https://', '') || tr('mounted') }}
                 </p>
               </div>
@@ -253,7 +290,9 @@ onMounted(() => run());
             </div>
           </article>
         </div>
-        <p v-if="!rows.length" class="py-10 text-center text-zinc-500">{{ tr('empty') }}</p>
+        <p v-if="!rows.length && !browsers.length" class="py-10 text-center text-zinc-500">
+          {{ tr('empty') }}
+        </p>
       </template>
     </template>
     <ModalDialog :model-value="!!pending" @update:model-value="!busy && promptChange()">

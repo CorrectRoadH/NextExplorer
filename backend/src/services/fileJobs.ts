@@ -1,3 +1,14 @@
+type Task = {
+  type: 'plugin' | 'restore' | 'purge' | 'extract';
+  name: string;
+  count: number;
+  resources: string[];
+  execute(
+    user: unknown,
+    signal: AbortSignal,
+    report: (progress: Record<string, unknown>) => void
+  ): Promise<Record<string, unknown>>;
+};
 const { randomUUID } = require('node:crypto');
 const { getDb } = require('./db.ts');
 const users = require('./users.ts');
@@ -13,15 +24,17 @@ const logger = require('../utils/logger.ts');
 
 const queues = new WeakMap();
 const ttl = 24 * 60 * 60 * 1000;
-const columns = 'id, type, state, name, count, progress, created, updated, error, code';
+const columns =
+  'id, type, state, name, count, progress, created, updated, error, code, result IS NOT NULL AS hasResult';
 const publicJob = (row) => ({
   ...row,
+  hasResult: Boolean(row.hasResult),
   progress: JSON.parse(row.progress),
   ...(row.result ? { result: JSON.parse(row.result) } : {}),
 });
 
 function locks(plan) {
-  const paths = new Set<string>(plan.items.map((i) => i.source.file));
+  const paths = new Set<string>(plan.resources ?? plan.items.map((i) => i.source.file));
   if (plan.target) paths.add(plan.target.file);
   const ancestors = new Set<string>();
   for (const file of paths) for (const parent of operations.parents(file)) ancestors.add(parent);
@@ -55,7 +68,12 @@ function createQueue(db, runner = operations) {
     .prepare('SELECT id,state,owner,plan FROM file_jobs WHERE plan IS NOT NULL ORDER BY rowid')
     .all()) {
     const plan = JSON.parse(row.plan);
-    if (row.state !== 'queued' || plan.needsPassword || Date.now() - plan.submitted > ttl) {
+    if (
+      plan.transient ||
+      row.state !== 'queued' ||
+      plan.needsPassword ||
+      Date.now() - plan.submitted > ttl
+    ) {
       finish(row.id, 'interrupted', null, 'Interrupted. Check the files before retrying.');
     } else pending.set(row.id, { id: row.id, owner: row.owner, plan, locks: locks(plan) });
   }
@@ -93,16 +111,23 @@ function createQueue(db, runner = operations) {
     try {
       const user = await users.getById(owner);
       if (!user) throw new ForbiddenError();
-      const result = await runner.execute(
-        plan,
-        user,
-        controller.signal,
-        report,
-        job.password,
-        plan.ip
+      controller.signal.throwIfAborted();
+      const result = job.execute
+        ? await job.execute(user, controller.signal, report)
+        : await runner.execute(plan, user, controller.signal, report, job.password, plan.ip);
+      update.run(
+        JSON.stringify({ ...progress, ...(!controller.signal.aborted && { percent: 100 }) }),
+        Date.now(),
+        id
       );
-      update.run(JSON.stringify({ ...progress, percent: 100 }), Date.now(), id);
-      finish(id, result.items?.some((i) => i.status === 'kept') ? 'partial' : 'done', result);
+      finish(
+        id,
+        controller.signal.aborted
+          ? 'cancelled'
+          : (result.outcome ??
+              (result.items?.some((i) => i.status === 'kept') ? 'partial' : 'done')),
+        result
+      );
     } catch (e) {
       update.run(JSON.stringify(progress), Date.now(), id);
       const cancelled = controller.signal.aborted;
@@ -134,6 +159,47 @@ function createQueue(db, runner = operations) {
     }
   }
   queueMicrotask(pump);
+  function enqueue(owner, plan, password?: string, execute?: Task['execute']) {
+    const lock = locks(plan);
+    const active = [...pending.values(), ...running.values()];
+    if (active.length >= 64 || active.filter((j) => j.owner === owner).length >= 16)
+      throw new ConflictError('Too many pending jobs.');
+    if (
+      active.some(
+        (j) =>
+          overlaps(lock, j.locks) &&
+          (plan.type === 'delete' ||
+            j.plan.type === 'delete' ||
+            plan.type === 'move' ||
+            j.plan.type === 'move')
+      )
+    )
+      throw new ConflictError('Another operation is using this path.');
+    const id = randomUUID();
+    sweep();
+    db.prepare(
+      "INSERT INTO file_jobs(id,owner,type,state,name,count,created,updated,progress,plan) VALUES (?,?,?,'queued',?,?,?,?,'{}',?)"
+    ).run(
+      id,
+      owner,
+      plan.type,
+      plan.name || plan.items[0].name,
+      plan.count ?? plan.items.length,
+      plan.submitted,
+      plan.submitted,
+      JSON.stringify(execute ? { transient: true } : plan)
+    );
+    pending.set(id, {
+      owner,
+      id,
+      plan,
+      locks: lock,
+      password,
+      execute,
+    });
+    queueMicrotask(pump);
+    return record(owner, id);
+  }
   return {
     async submit(user, body, ip) {
       if (
@@ -145,44 +211,12 @@ function createQueue(db, runner = operations) {
       const owner = user.id;
       if (!(await users.getById(owner))) throw new ForbiddenError();
       const plan = { ...(await runner.prepare(body, user)), ip, submitted: Date.now() };
-      const lock = locks(plan);
-      const active = [...pending.values(), ...running.values()];
-      if (active.length >= 64 || active.filter((j) => j.owner === owner).length >= 16)
-        throw new ConflictError('Too many pending jobs.');
-      if (
-        active.some(
-          (j) =>
-            overlaps(lock, j.locks) &&
-            (plan.type === 'delete' ||
-              j.plan.type === 'delete' ||
-              plan.type === 'move' ||
-              j.plan.type === 'move')
-        )
-      )
-        throw new ConflictError('Another operation is using this path.');
-      const id = randomUUID();
-      sweep();
-      db.prepare(
-        "INSERT INTO file_jobs(id,owner,type,state,name,count,created,updated,progress,plan) VALUES (?,?,?,'queued',?,?,?,?,'{}',?)"
-      ).run(
-        id,
-        owner,
-        plan.type,
-        plan.name || plan.items[0].name,
-        plan.items.length,
-        plan.submitted,
-        plan.submitted,
-        JSON.stringify(plan)
-      );
-      pending.set(id, {
-        owner,
-        id,
-        plan,
-        locks: lock,
-        password: plan.needsPassword ? body.password : undefined,
-      });
-      queueMicrotask(pump);
-      return record(owner, id);
+      return enqueue(owner, plan, plan.needsPassword ? body.password : undefined);
+    },
+    async submitTask(user, task: Task) {
+      if (!(await users.getById(user.id))) throw new ForbiddenError();
+      const { execute, ...meta } = task;
+      return enqueue(user.id, { ...meta, submitted: Date.now() }, undefined, execute);
     },
     list(owner) {
       return db
