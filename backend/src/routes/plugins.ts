@@ -116,6 +116,33 @@ async function enqueuePlugin(plugin, paths, files, input, user) {
 }
 
 let active = 0;
+router.post('/:id/settings', ensureAdmin, requireSession, async (req, res) => {
+  if (!req.is('application/json') || req.get('X-Requested-With') !== 'XMLHttpRequest')
+    throw new ForbiddenError('Invalid plugin request.');
+  const plugin = plugins.get(req.params.id);
+  if (!plugin?.settings) throw new NotFoundError('Unknown plugin settings.');
+  if (!req.body || typeof req.body.action !== 'string' || JSON.stringify(req.body).length > 16384)
+    throw new ValidationError('Invalid settings request.');
+  if (active >= 4) return res.sendStatus(429);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  res.once('close', abort);
+  active++;
+  try {
+    const result = await plugin.settings({
+      userId: String(req.user.id),
+      configDir: directories.config,
+      signal: controller.signal,
+      body: req.body,
+    });
+    if (!controller.signal.aborted) res.json(result);
+  } catch {
+    if (!controller.signal.aborted) res.status(502).json({ error: 'Plugin settings unavailable.' });
+  } finally {
+    res.off('close', abort);
+    active--;
+  }
+});
 router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
   if (!req.is('application/json') || req.get('X-Requested-With') !== 'XMLHttpRequest')
     throw new ForbiddenError('Invalid plugin request.');

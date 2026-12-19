@@ -68,3 +68,9 @@ Click an EPUB or MOBI file to read it locally. The reader requires download perm
 Define a synchronous `background(input, sizes)` predicate. Sizes are in bytes in selection order. Return true only for a confirmed, non-interactive operation. The bundled checksum action queues files of 16 MiB or more. Other calls can complete in the dialog.
 
 Inside `run`, pass the supplied `signal` to streams or child processes. Call `report?.({ currentName, completedItems, percent })` with progress. Return `{ text, outcome }` with outcome `done`, `partial` or `failed`. Only the first 16,384 characters of text are retained. Keep credentials, private command output and passwords out of progress and results. See [Background tasks](./file-jobs) for retention and interruption behavior.
+
+### Remote SMB configuration
+
+The installed, enabled SMB action exposes a bundled settings panel. A signed-in administrator can save or forget one server profile per account, test the connection and browse shared directories. Use a trusted server and HTTPS. The profile holds host, port, share, username and optional domain. The password stays out of saved settings, URLs, command arguments and background jobs. Re-enter it when reopening the panel. Closing, leaving the page or five minutes of inactivity drops the password and aborts pending work.
+
+The market reports a settings capability on active actions only. POST /api/plugins/:id/settings requires the same administrator session, JSON and XMLHttpRequest header as a menu action. The host supplies the account ID, config directory and cancellation signal. The SMB plugin accepts load, save, forget and list operations. Listing uses rclone's SMB backend with a bounded response and timeout. The host does not mount anything or grant filesystem privileges. Remote access is independent of the file manager's local shares. Disabling or removing the plugin blocks further calls. Use Forget to erase the saved profile before removing the plugin.

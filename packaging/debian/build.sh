@@ -34,7 +34,7 @@ Maintainer: NextExplorer maintainers <noreply@github.com>
 Section: web
 Priority: optional
 Depends: libc6 (>= 2.36), libstdc++6, libatomic1, ca-certificates, adduser, perl
-Recommends: 7zip | p7zip-full, ffmpeg, ripgrep, rsync, poppler-utils
+Recommends: 7zip | p7zip-full, ffmpeg, ripgrep, rsync, poppler-utils, rclone
 Homepage: https://github.com/CorrectRoadH/NextExplorer
 Description: Self-hosted NextExplorer file manager with a private Node runtime
 CONTROL

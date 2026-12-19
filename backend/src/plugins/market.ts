@@ -14,7 +14,7 @@ const official = 'https://github.com/CorrectRoadH/NextExplorer-plugins';
 const bundled = path.join(__dirname, 'default');
 const seed = {
   url: official,
-  commit: '7ea779641919ff06aecdca1c361afa7220997a0a',
+  commit: 'bbab124a72ab7f3ef401ea5d5bbc7479ff433246',
   plugins: require('./default/plugins.json').plugins,
 };
 
@@ -45,7 +45,7 @@ function createMarket(config: string, remote = repository) {
   if (mountUrl) defaults.push({ url: mountUrl, commit: '', plugins: [] });
   for (const source of defaults)
     if (!state.sources.some((s) => s.url === source.url)) state.sources.push(source);
-  const plugins = new Map(base);
+  const plugins = new Map<string, import('./registry.ts').Action>(base);
   const broken = new Set<string>();
   function filename(hash: string) {
     if (!/^[a-f0-9]{64}$/.test(hash)) throw new ValidationError('Invalid plugin digest.');
@@ -90,6 +90,7 @@ function createMarket(config: string, remote = repository) {
       installed: [...installed.values()].map((item) => ({
         ...item,
         active: plugins.has(item.id),
+        configurable: plugins.get(item.id)?.settings ? true : undefined,
         broken: broken.has(item.id),
         downloaded: state.downloads.some((d) => d.id === item.id),
         bundled: base.has(item.id),

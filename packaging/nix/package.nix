@@ -8,6 +8,7 @@
   coreutils,
   perl,
   ripgrep,
+  rclone,
   rsync,
   _7zz,
 }:
@@ -43,6 +44,7 @@ stdenv.mkDerivation {
           coreutils
           perl
           ripgrep
+          rclone
           rsync
         ]
       }'

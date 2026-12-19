@@ -132,3 +132,44 @@ it('queues opted-in actions, keeps input out of SQLite and returns only bounded 
     config.PLUGIN_SOURCES = previous;
   }
 });
+
+it('exposes settings only for active plugins to authenticated admins', async () => {
+  const dir = path.join(env.configDir, 'settings');
+  await fs.mkdir(dir);
+  await fs.writeFile(
+    path.join(dir, 'demo.plugin.ts'),
+    `
+ module.exports={id:'demo',label:'Demo',kind:'directory',run(){},
+ settings({userId,body}){return {userId,action:body.action}}}
+ `
+  );
+  const config = env.requireFresh('src/config/env');
+  const previous = config.PLUGIN_SOURCES;
+  config.PLUGIN_SOURCES = dir;
+  env.requireFresh('src/plugins/market');
+  try {
+    const api = request(app());
+    const route = '/api/plugins/demo/settings';
+    const xhr = { 'X-Requested-With': 'XMLHttpRequest' };
+    await request(app('ordinary', ['user']))
+      .post(route)
+      .set(xhr)
+      .send({ action: 'load' })
+      .expect(403);
+    await api.post(route).send({ action: 'load' }).expect(403);
+    await api.post(route).set(xhr).send({}).expect(400);
+    await api.post('/api/plugins/checksum/settings').set(xhr).send({ action: 'load' }).expect(404);
+    const { body } = await api
+      .post(route)
+      .set(xhr)
+      .send({ action: 'load', userId: 'wrong' })
+      .expect(200);
+    expect(body).toEqual({ userId: 'admin', action: 'load' });
+    expect((await api.get('/api/plugins/market')).body.installed).toContainEqual(
+      expect.objectContaining({ id: 'demo', configurable: true })
+    );
+  } finally {
+    config.PLUGIN_SOURCES = previous;
+    env.requireFresh('src/plugins/market');
+  }
+});

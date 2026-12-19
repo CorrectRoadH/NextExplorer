@@ -1,12 +1,18 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-type Action = {
+export type Action = {
   id: string;
   label: string;
   kind: 'file' | 'directory';
   multiple?: boolean;
   extensions?: string[];
+  settings?(context: {
+    userId: string;
+    configDir: string;
+    signal: AbortSignal;
+    body: Record<string, unknown>;
+  }): Promise<unknown>;
   background?(input: string, sizes: number[]): boolean;
   matches?(context: { paths: string[] }): Promise<boolean>;
   run(context: {
@@ -37,6 +43,7 @@ function loadAction(entry: string): Action {
     !plugin.label.trim() ||
     !['file', 'directory'].includes(plugin.kind) ||
     (plugin.background !== undefined && typeof plugin.background !== 'function') ||
+    (plugin.settings !== undefined && typeof plugin.settings !== 'function') ||
     (plugin.matches !== undefined && typeof plugin.matches !== 'function') ||
     typeof plugin.run !== 'function' ||
     (plugin.multiple !== undefined && typeof plugin.multiple !== 'boolean') ||

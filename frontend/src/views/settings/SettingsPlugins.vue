@@ -10,6 +10,7 @@ import {
 } from '@heroicons/vue/24/outline';
 import { bundledPreviews } from '@/plugins/preview/bundled';
 import ModalDialog from '@/components/ModalDialog.vue';
+import SmbSettings from '@/plugins/settings/SmbSettings.vue';
 import { requestJson } from '@/api/http';
 
 type Entry = { id: string; label: string; description: string; sha256: string };
@@ -17,6 +18,7 @@ type Installed = Entry & {
   url: string;
   commit: string;
   active: boolean;
+  configurable?: boolean;
   downloaded: boolean;
   bundled: boolean;
   broken: boolean;
@@ -32,6 +34,7 @@ const tabs = ['marketplace', 'installed', 'sources'] as const;
 const tab = ref<(typeof tabs)[number]>('marketplace');
 const catalog = ref<Market>();
 const query = ref('');
+const smbOpen = ref(false);
 const browsers = computed(() =>
   bundledPreviews.filter((p) =>
     (p.label + ' ' + p.id).toLowerCase().includes(query.value.trim().toLowerCase())
@@ -254,6 +257,14 @@ onMounted(() => run());
                 >{{ (row.local?.sha256 || row.sha256).slice(0, 10) }}</code
               >
               <button
+                v-if="row.id === 'smb' && row.local?.configurable"
+                class="btn"
+                :disabled="busy"
+                @click="smbOpen = true"
+              >
+                {{ zh ? '配置连接' : 'Configure' }}
+              </button>
+              <button
                 v-if="row.local?.downloaded"
                 class="btn"
                 :disabled="!catalog.enabled || busy"
@@ -295,6 +306,7 @@ onMounted(() => run());
         </p>
       </template>
     </template>
+    <SmbSettings v-if="smbOpen" @close="smbOpen = false" />
     <ModalDialog :model-value="!!pending" @update:model-value="!busy && promptChange()">
       <template #title>{{ pending && tr(pending.action) }}</template>
       <form v-if="pending" class="space-y-4" @submit.prevent="run(pending)">

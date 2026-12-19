@@ -17,6 +17,12 @@
       "label": "VeraCrypt · Inspect volume",
       "description": "Read-only .hc volume details. Requires cryptsetup and kernel crypto support in the server runtime. Not bundled in Docker.",
       "sha256": "5c8f06cbea85aad869749a826886cb01e1b266ebbc3fff870565862f5e164d06"
+    },
+    {
+      "id": "smb",
+      "label": "SMB · Connect / Check",
+      "description": "Configure a remote SMB share, test credentials and browse folders with rclone. Also supports Linux automounts. 连接飞牛等远程 SMB 共享，支持自定义端口和目录浏览。",
+      "sha256": "e700a99f318cce02a49139c77f305f6c3a8a98df526a979e6a68870dfef524af"
     }
   ]
 }

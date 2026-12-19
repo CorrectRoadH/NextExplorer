@@ -127,6 +127,7 @@ RUN apk add --no-cache \
       libbz2 \
       gosu \
       ripgrep \
+      rclone \
       poppler-utils \
       python3 \
       openssh-client \
