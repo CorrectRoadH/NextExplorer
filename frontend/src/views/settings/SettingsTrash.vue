@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ToggleSwitch from '@/components/ToggleSwitch.vue';
@@ -148,7 +148,7 @@ const save = async () => {
   saving.value = true;
   saveError.value = '';
   try {
-    const changes = {};
+    const changes: { trash?: any; versions?: any } = {};
     if (trashDirty.value) changes.trash = { ...parsed.value };
     if (versionsDirty.value) changes.versions = { ...parsedVersions.value };
     await appSettings.save(changes);

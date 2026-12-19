@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { onClickOutside } from '@vueuse/core';
@@ -38,7 +38,7 @@ const filterTypes = [
     colorClass:
       'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400 border-blue-200 dark:border-blue-900/50',
   },
-];
+] as const;
 
 // Reference to the panel element
 const panelRef = ref(null);

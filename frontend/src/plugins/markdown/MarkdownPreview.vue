@@ -34,7 +34,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DOMPurify from 'dompurify';
@@ -133,7 +133,7 @@ const collectLinkDefinitions = (text) => {
 };
 
 const yieldToBrowser = () =>
-  new Promise((resolve) => {
+  new Promise<void>((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 0);
   });

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -329,7 +329,10 @@ const reportRestored = (results) => {
 const sharesPrompt = ref(null);
 
 /** How many share links the selection — or the whole open folder — kept in the trash. */
-const keptSharesOf = ({ entries = false, wholeFolder = false } = {}) => {
+const keptSharesOf = ({
+  entries = false,
+  wholeFolder = false,
+}: { entries?: any; wholeFolder?: any } = {}) => {
   const count = (rows) => rows.reduce((total, row) => total + (Number(row.shareCount) || 0), 0);
   if (wholeFolder) return Number(folder.value?.item?.shareCount) || 0;
   if (entries) {
@@ -345,7 +348,7 @@ const keptSharesOf = ({ entries = false, wholeFolder = false } = {}) => {
  * or 'drop', undefined when there is nothing to ask, and null when the question
  * is closed — which restores nothing at all.
  */
-const askAboutShares = (count, { elsewhere = false } = {}) => {
+const askAboutShares = (count, { elsewhere = false }: { elsewhere?: any } = {}) => {
   if (!count) return Promise.resolve(undefined);
   return new Promise((resolve) => {
     sharesPrompt.value = { count, elsewhere, resolve };
@@ -405,7 +408,7 @@ const operationTasks = useOperationTasksStore();
  * like a transfer; whatever the cancel stops stays in the trash, and the list
  * reloaded afterwards shows exactly what came out.
  */
-const restoreElsewhere = async ({ entries = false } = {}) => {
+const restoreElsewhere = async ({ entries = false }: { entries?: any } = {}) => {
   const count = entries ? selectedEntryCount.value : selectedCount.value;
   if (count === 0 || busy.value) return;
   const destination = await picker.pick({ mode: 'restore' });
@@ -597,7 +600,12 @@ const menuSections = computed(() => {
     opening.push({ id: 'preview', label: t('trash.contextMenu.preview'), icon: EyeIcon });
   }
 
-  const restoring = [
+  const restoring: {
+    id: string;
+    label: string;
+    icon: import('vue').Component;
+    disabled?: boolean;
+  }[] = [
     {
       id: 'restore',
       label: t('trash.actions.restore'),

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, computed, onBeforeUnmount, nextTick, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import { normalizePath } from '@/api';

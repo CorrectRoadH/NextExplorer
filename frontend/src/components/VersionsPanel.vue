@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -121,7 +121,7 @@ useEventListener(window, 'keydown', (event) => {
 
 useEventListener(document, 'pointerdown', (event) => {
   if (!openMenu.value) return;
-  if (event.target?.closest?.('[data-version-menu]')) return;
+  if ((event.target as Element)?.closest?.('[data-version-menu]')) return;
   openMenu.value = null;
 });
 

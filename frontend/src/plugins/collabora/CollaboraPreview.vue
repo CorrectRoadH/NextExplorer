@@ -24,7 +24,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { fetchCollaboraConfig, normalizePath, searchUsersForMention } from '@/api';

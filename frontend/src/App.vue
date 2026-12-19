@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RouterView } from 'vue-router';
 import { useAccountLanguage } from '@/composables/useAccountLanguage';

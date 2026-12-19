@@ -1,10 +1,19 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { UserCircleIcon, KeyIcon, CloudIcon, LockClosedIcon } from '@heroicons/vue/24/outline';
 
 defineProps({
   users: {
-    type: Array,
+    type: Array as import('vue').PropType<
+      {
+        id: string;
+        username: string;
+        displayName?: string;
+        email: string;
+        roles: string[];
+        authMethods: { method: string }[];
+      }[]
+    >,
     default: () => [],
   },
   loading: Boolean,

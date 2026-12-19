@@ -211,7 +211,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -528,7 +528,12 @@ const startSwipe = (event) => {
 
   if (zoom.isZoomed.value) {
     pointerPanActive.value = true;
-    event.currentTarget?.setPointerCapture?.(event.pointerId);
+    try {
+      event.currentTarget?.setPointerCapture?.(event.pointerId);
+    } catch (error) {
+      // The pointer can be released before capture is requested.
+      if (error.name !== 'NotFoundError') throw error;
+    }
   }
 };
 
@@ -587,7 +592,9 @@ const moveTouch = (event) => {
 
   const start = swipeStart.value;
   if (!start) return;
-  const touch = Array.from(event.touches || []).find((item) => item.identifier === start.pointerId);
+  const touch = Array.from<Touch>(event.touches || []).find(
+    (item) => item.identifier === start.pointerId
+  );
   if (!touch) return;
 
   // Once a downward gesture is clearly intentional, keep the browser from
@@ -688,7 +695,7 @@ const finishTouchSwipe = (event) => {
   }
 
   const start = swipeStart.value;
-  const touch = Array.from(event.changedTouches || []).find(
+  const touch = Array.from<Touch>(event.changedTouches || []).find(
     (item) => item.identifier === start?.pointerId
   );
   resetSwipe();

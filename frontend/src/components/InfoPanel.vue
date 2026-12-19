@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, watch, ref } from 'vue';
 import { ArrowPathIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 import { useInfoPanelStore } from '@/stores/infoPanel';

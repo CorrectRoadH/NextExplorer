@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -45,7 +45,7 @@ const popupOpened = computed({
 // Ties the dialog to its own heading, so assistive technology announces what
 // the dialog is about instead of an anonymous "dialog".
 const titleId = `modal-title-${useId()}`;
-const dialogRef = ref(null);
+const dialogRef = ref<HTMLElement | null>(null);
 let previouslyFocused = null;
 
 const FOCUSABLE = [
@@ -61,7 +61,7 @@ const FOCUSABLE = [
 // a real browser. The checks below are the ones jsdom can answer honestly —
 // the selector already excludes [disabled], so only hidden markup is left.
 const focusableElements = () =>
-  Array.from(dialogRef.value?.querySelectorAll(FOCUSABLE) || []).filter(
+  Array.from(dialogRef.value?.querySelectorAll<HTMLElement>(FOCUSABLE) || []).filter(
     (el) => !el.hidden && !el.closest('[aria-hidden="true"],[hidden]')
   );
 
@@ -88,7 +88,7 @@ const onKeydown = (event) => {
   // Wrap on position, not on identity: if focus sits on something the filter
   // above rejected (or on the dialog itself), comparing against first/last
   // would never match and Tab would walk out of the dialog.
-  const index = elements.indexOf(document.activeElement);
+  const index = elements.indexOf(document.activeElement as HTMLElement);
   const last = elements.length - 1;
   if (event.shiftKey && index <= 0) {
     event.preventDefault();

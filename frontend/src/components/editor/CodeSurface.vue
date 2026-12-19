@@ -2,7 +2,7 @@
   <div ref="host" class="h-full" />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { basicSetup } from 'codemirror';
 import { indentWithTab } from '@codemirror/commands';
@@ -51,7 +51,10 @@ const props = defineProps({
   /** The document as read. A different value replaces the document. */
   content: { type: String, default: '' },
   /** Read once, when the editor is created; reconfigure through compartments. */
-  extensions: { type: Array, default: () => [] },
+  extensions: {
+    type: Array as import('vue').PropType<import('@codemirror/state').Extension[]>,
+    default: () => [],
+  },
   autofocus: { type: Boolean, default: false },
 });
 

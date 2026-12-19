@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive, computed, ref, watch, onBeforeUnmount } from 'vue';
 import { FolderOpenIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline';
 import { useAppSettings } from '@/stores/appSettings';
@@ -317,7 +317,7 @@ const save = async () => {
                     :disabled="local.applyToAdmins"
                     :data-test="`rule-applies-to-admins-${idx}`"
                     class="h-4 w-4 rounded-sm border-zinc-300 text-zinc-600 focus:ring-zinc-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800"
-                    @change="rule.appliesToAdmins = $event.target.checked"
+                    @change="rule.appliesToAdmins = ($event.target as HTMLInputElement).checked"
                   />
                 </label>
               </td>

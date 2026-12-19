@@ -62,7 +62,7 @@ services:
       - /srv/nextexplorer/users:/srv/nextexplorer/users
 ```
 
-- `PUBLIC_URL` informs the backend's cookie settings, CORS, and default OIDC callback (see `backend/src/config/env.js`).
+- `PUBLIC_URL` informs the backend's cookie settings, CORS, and default OIDC callback (see `backend/src/config/env.ts`).
 - `SESSION_SECRET` sets the session secret yourself. Without it, one is generated at the first start and kept in `/config/session-secret`, so sessions survive restarts all the same; set it when several replicas share the sessions.
 - Optional first-run bootstrap: set `AUTH_ADMIN_EMAIL` and `AUTH_ADMIN_PASSWORD` to auto-create the first local admin on startup (skips the setup wizard).
 
@@ -105,5 +105,5 @@ docker compose up -d
 
 ## Monitoring & logs
 
-- Use `LOG_LEVEL`, `DEBUG`, and `ENABLE_HTTP_LOGGING` (from `backend/src/config/env.js`) to tune logging verbosity.
+- Use `LOG_LEVEL`, `DEBUG`, and `ENABLE_HTTP_LOGGING` (from `backend/src/config/env.ts`) to tune logging verbosity.
 - The container writes logs to stdout/stderr; stitch them together with your orchestrator (Docker logs, systemd, etc.).

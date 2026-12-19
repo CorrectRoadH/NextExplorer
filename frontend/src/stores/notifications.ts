@@ -1,0 +1,352 @@
+import { defineStore } from 'pinia';
+import { ref, computed, watch } from 'vue';
+import { useStorage } from '@vueuse/core';
+
+// Icon mapping for notification types
+const ICON_MAP = {
+  error: { name: 'XCircleIcon', class: 'text-red-500 dark:text-red-400' },
+  success: {
+    name: 'CheckCircleIcon',
+    class: 'text-green-500 dark:text-green-400',
+  },
+  info: {
+    name: 'InformationCircleIcon',
+    class: 'text-blue-500 dark:text-blue-400',
+  },
+  warning: {
+    name: 'ExclamationTriangleIcon',
+    class: 'text-amber-500 dark:text-amber-400',
+  },
+};
+
+const BORDER_MAP = {
+  error: 'border-red-200 dark:border-red-900/50',
+  success: 'border-green-200 dark:border-green-900/50',
+  info: 'border-blue-200 dark:border-blue-900/50',
+  warning: 'border-amber-200 dark:border-amber-900/50',
+};
+
+// Default durations
+const DEFAULT_DURATION = {
+  error: 5000,
+  success: 3000,
+  info: 4000,
+  warning: 4000,
+};
+
+// Maximum notifications to keep
+const MAX_NOTIFICATIONS = 100;
+const MAX_AGE_DAYS = 7;
+
+type NotificationType = keyof typeof ICON_MAP;
+interface NotificationInput {
+  type?: NotificationType;
+  heading: string;
+  body?: string;
+  requestId?: string;
+  statusCode?: number;
+  durationMs?: number;
+  details?: unknown;
+}
+interface StoredNotification extends NotificationInput {
+  type: NotificationType;
+  id: string;
+  timestamp: string;
+  read: boolean;
+  toastDismissed: boolean;
+  iconName: string;
+  iconClass: string;
+  borderClass: string;
+}
+
+const writeToClipboard = async (value: string) => {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard?.writeText &&
+    typeof window !== 'undefined' &&
+    window.isSecureContext
+  ) {
+    await navigator.clipboard.writeText(value);
+    return true;
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '-9999px';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+
+  try {
+    return document.execCommand('copy');
+  } finally {
+    document.body.removeChild(textarea);
+  }
+};
+
+export const useNotificationsStore = defineStore('notifications', () => {
+  // State with localStorage persistence
+  const notifications = useStorage<StoredNotification[]>('nextexplorer:notifications', []);
+  const isPanelOpen = ref(false);
+  const filters = useStorage('nextexplorer:notification-filters', {
+    error: true,
+    success: true,
+    info: true,
+    warning: true,
+  });
+
+  // Active timers for auto-dismiss
+  const dismissTimers = ref(new Map());
+
+  // Computed
+  const unreadCount = computed(() => {
+    return notifications.value.filter((n) => !n.read).length;
+  });
+
+  const filteredNotifications = computed(() => {
+    return notifications.value.filter((n) => filters.value[n.type]);
+  });
+
+  // When a toast stops being young enough to show.
+  const expiresAt = (n: StoredNotification) =>
+    new Date(n.timestamp).getTime() + (n.durationMs || DEFAULT_DURATION[n.type]);
+
+  // Bumped when the next toast is due to go. The clock is not reactive, so
+  // without it the age below was read only when the list changed, and a toast
+  // stayed on screen until another one arrived.
+  const expiryTick = ref(0);
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const activeToasts = computed(() => {
+    // Show only recent unread notifications as toasts
+    void expiryTick.value;
+    const now = Date.now();
+    return notifications.value
+      .filter((n) => {
+        // Show toasts that are less than their duration old and match filters
+        if (!filters.value[n.type]) return false;
+        if (n.toastDismissed) return false;
+        return now < expiresAt(n);
+      })
+      .slice(-5); // Max 5 toasts at once
+  });
+
+  // One timer, for the next toast due to go, and none while nothing is shown.
+  // Immediate, because a page can load with toasts already showing: the list
+  // is kept in storage, and one written a moment before a reload is still
+  // young enough.
+  watch(
+    activeToasts,
+    (toasts) => {
+      clearTimeout(expiryTimer);
+      expiryTimer = undefined;
+      if (toasts.length === 0) return;
+      const next = Math.min(...toasts.map(expiresAt));
+      // Capped: past 2^31 - 1 ms a timer fires at once, and would loop.
+      const delay = Math.min(Math.max(0, next - Date.now()), 2 ** 31 - 1);
+      expiryTimer = setTimeout(() => {
+        expiryTimer = undefined;
+        expiryTick.value += 1;
+      }, delay);
+    },
+    { immediate: true }
+  );
+
+  // Generate unique ID
+  function generateId() {
+    return Math.random().toString(36).substr(2, 9) + new Date().getTime().toString(36);
+  }
+
+  // Add notification
+  function addNotification(notification: NotificationInput) {
+    const {
+      type = 'info',
+      heading,
+      body,
+      requestId,
+      statusCode,
+      durationMs,
+      details,
+    } = notification;
+
+    const id = generateId();
+    const timestamp = new Date().toISOString();
+    const icon = ICON_MAP[type] || ICON_MAP.info;
+    const duration = durationMs !== undefined ? durationMs : DEFAULT_DURATION[type];
+
+    const newNotification = {
+      id,
+      type,
+      heading,
+      body,
+      timestamp,
+      requestId,
+      statusCode,
+      details,
+      durationMs: duration,
+      read: false,
+      iconName: icon.name,
+      iconClass: icon.class,
+      borderClass: BORDER_MAP[type],
+      toastDismissed: false,
+    };
+
+    // Add to array
+    notifications.value.push(newNotification);
+
+    // Prune old notifications if over limit
+    if (notifications.value.length > MAX_NOTIFICATIONS) {
+      notifications.value = notifications.value.slice(-MAX_NOTIFICATIONS);
+    }
+
+    // Note: We don't auto-remove notifications - they persist in the panel
+    // The activeToasts computed handles showing/hiding toasts based on age,
+    // woken by the timer above when the next one is due to go
+
+    return id;
+  }
+
+  // Remove notification
+  function removeNotification(id: string) {
+    const index = notifications.value.findIndex((n) => n.id === id);
+    if (index > -1) {
+      notifications.value.splice(index, 1);
+    }
+
+    // Clear timer if exists
+    if (dismissTimers.value.has(id)) {
+      clearTimeout(dismissTimers.value.get(id));
+      dismissTimers.value.delete(id);
+    }
+  }
+
+  // Dismiss toast but keep notification in panel
+  function dismissToast(id: string) {
+    const notification = notifications.value.find((n) => n.id === id);
+    if (notification) {
+      notification.toastDismissed = true;
+    }
+  }
+
+  // Mark as read
+  function markAsRead(id: string) {
+    const notification = notifications.value.find((n) => n.id === id);
+    if (notification) {
+      notification.read = true;
+    }
+  }
+
+  // Mark all as read
+  function markAllAsRead() {
+    notifications.value.forEach((n) => {
+      n.read = true;
+    });
+  }
+
+  // Clear all notifications
+  function clearAll() {
+    // Clear all timers
+    dismissTimers.value.forEach((timer) => clearTimeout(timer));
+    dismissTimers.value.clear();
+
+    notifications.value = [];
+  }
+
+  // Toggle panel
+  function togglePanel() {
+    isPanelOpen.value = !isPanelOpen.value;
+    if (isPanelOpen.value) {
+      // Mark all as read when opening panel
+      markAllAsRead();
+    }
+  }
+
+  // Close panel
+  function closePanel() {
+    isPanelOpen.value = false;
+  }
+
+  // Set filter
+  function setFilter(type: NotificationType, enabled: boolean) {
+    filters.value[type] = enabled;
+  }
+
+  // Toggle filter
+  function toggleFilter(type: NotificationType) {
+    filters.value[type] = !filters.value[type];
+  }
+
+  // Prune old notifications
+  function pruneOld() {
+    const maxAge = MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+
+    notifications.value = notifications.value.filter((n) => {
+      const age = now - new Date(n.timestamp).getTime();
+      return age < maxAge;
+    });
+  }
+
+  // Copy notification details
+  async function copyNotification(id: string) {
+    const notification = notifications.value.find((n) => n.id === id);
+    if (!notification) return false;
+
+    const text = `Error: ${notification.heading}
+${notification.body ? `Details: ${notification.body}\n` : ''}Request ID: ${notification.requestId || 'N/A'}
+Status Code: ${notification.statusCode || 'N/A'}
+Time: ${notification.timestamp}`;
+
+    try {
+      const copied = await writeToClipboard(text);
+      if (!copied) {
+        throw new Error('Copy command failed');
+      }
+
+      // Show success toast
+      addNotification({
+        type: 'success',
+        heading: 'Copied to clipboard',
+        durationMs: 2000,
+      });
+
+      return true;
+    } catch (error) {
+      console.error('Failed to copy:', error);
+      return false;
+    }
+  }
+
+  // Initialize - prune old notifications on load
+  pruneOld();
+
+  return {
+    // State
+    notifications,
+    isPanelOpen,
+    filters,
+
+    // Computed
+    unreadCount,
+    filteredNotifications,
+    activeToasts,
+
+    // Actions
+    addNotification,
+    removeNotification,
+    markAsRead,
+    markAllAsRead,
+    clearAll,
+    togglePanel,
+    closePanel,
+    setFilter,
+    toggleFilter,
+    pruneOld,
+    copyNotification,
+    dismissToast,
+  };
+});

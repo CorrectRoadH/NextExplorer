@@ -154,9 +154,9 @@ services:
 
 ## Extend the context menu
 
-Add a trusted `*.plugin.js` module under [frontend/src/plugins/menu](frontend/src/plugins/menu/) and rebuild the frontend. A plugin can contribute commands for files, directories, multiple selected items, or empty space. Plugins run with the same browser privileges as the application.
+Add a trusted `*.plugin.ts` module under [frontend/src/plugins/menu](frontend/src/plugins/menu/) and rebuild the frontend. A plugin can contribute commands for files, directories, multiple selected items, or empty space. Plugins run with the same browser privileges as the application.
 
-See the [plugin guide and example](docs/experience/menu-plugins.md) and the [bundled clipboard plugin](frontend/src/plugins/menu/clipboard.plugin.js).
+See the [plugin guide and example](docs/experience/menu-plugins.md) and the [bundled clipboard plugin](frontend/src/plugins/menu/clipboard.plugin.ts).
 
 ## Development and documentation
 

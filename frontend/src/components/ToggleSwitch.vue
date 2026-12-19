@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 
 // Accessible on/off switch. The knob position is driven by Vue state (not a CSS

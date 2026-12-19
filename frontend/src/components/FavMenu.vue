@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import * as OutlineIcons from '@heroicons/vue/24/outline';
@@ -33,7 +33,7 @@ const { handleDragOver, handleDragLeave, handleDrop, isDragTarget, isCopyDragTar
   useFileDragDrop();
 
 const resolveIconComponent = resolveFavoriteIcon;
-const getFavoriteLabel = (favorite = {}) => {
+const getFavoriteLabel = (favorite: { path?: string; label?: string } = {}) => {
   const path = favorite.path || '';
   const autoLabel = path.split('/').pop() || path;
   return favorite.label || autoLabel;
@@ -64,7 +64,7 @@ const handleOpenFavorite = (favorite) => {
   openBreadcrumb(favorite.path);
 };
 
-const favoriteDropTarget = (favorite = {}) => {
+const favoriteDropTarget = (favorite: { path?: string } = {}) => {
   const destinationPath = normalizePath(favorite.path || '');
   const segments = destinationPath.split('/').filter(Boolean);
   return {

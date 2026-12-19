@@ -31,11 +31,13 @@
     "test:frontend": "npm run test:unit -w frontend",
     "test:coverage:backend": "npm run test:coverage -w backend",
     "test:coverage:frontend": "npm run test:coverage -w frontend",
-    "test:e2e": "npm run test:e2e -w frontend"
+    "test:e2e": "npm run test:e2e -w frontend",
+    "typecheck": "tsc --noEmit -p backend && tsc -p frontend/tsconfig.plugins.json && vue-tsc --noEmit -p frontend"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",

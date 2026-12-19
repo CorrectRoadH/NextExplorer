@@ -25,7 +25,7 @@ Thanks for helping improve nextExplorer! This guide keeps contributions smooth, 
 
 ## Prerequisites
 
-- Node.js 24 (the version the image and CI run) and npm 9+.
+- Node.js 26.15.1 and its bundled npm.
 - Docker + Docker Compose v2 (optional, recommended for end-to-end dev).
 - FFmpeg/ffprobe available if running backend outside Docker.
 
@@ -155,9 +155,9 @@ Checklist:
 
 ## Where to Look First
 
-- Backend configuration: `backend/config/index.js`, `backend/config/trustProxy.js`.
-- Logging: `backend/utils/logger.js` (Pino).
-- Auth routes and middleware: `backend/routes/auth.js`, `backend/middleware/authMiddleware.js`.
-- Frontend state and API: `frontend/src/stores/*`, `frontend/src/api/index.js`.
+- Backend configuration: `backend/src/config/index.ts`, `backend/src/config/trustProxy.ts`.
+- Logging: `backend/src/utils/logger.ts` (Pino).
+- Auth routes and middleware: `backend/src/routes/auth.ts`, `backend/src/middleware/authMiddleware.ts`.
+- Frontend state and API: `frontend/src/stores/*`, `frontend/src/api/index.ts`.
 
 Thanks again for contributing!

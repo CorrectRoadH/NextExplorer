@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, computed } from 'vue';
 import { useRouter, useRoute, RouterView } from 'vue-router';
 import { useAppSettings } from '@/stores/appSettings';

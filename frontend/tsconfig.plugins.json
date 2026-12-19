@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": true },
+  "include": [
+    "src/plugins/contracts.ts",
+    "src/plugins/menu/index.ts",
+    "src/plugins/menu/*.plugin.ts"
+  ]
+}

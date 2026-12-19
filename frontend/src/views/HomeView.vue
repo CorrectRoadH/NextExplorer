@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, computed } from 'vue';
 import { useFavoritesStore } from '@/stores/favorites';
 import { useFeaturesStore } from '@/stores/features';

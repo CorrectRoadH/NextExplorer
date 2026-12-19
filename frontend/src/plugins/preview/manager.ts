@@ -1,0 +1,225 @@
+import type { PreviewPlugin, PreviewContext, FileItem } from '../contracts';
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import {
+  getPreviewUrl,
+  normalizePath,
+  downloadItems,
+  fetchFileContent,
+  fetchMediaTracks,
+  getSubtitleUrl,
+} from '@/api';
+import { useFileStore } from '@/stores/fileStore';
+import router from '@/router';
+
+export const usePreviewManager = defineStore('preview-manager', () => {
+  const plugins = ref<PreviewPlugin[]>([]);
+  const activeItem = ref<PreviewContext | null>(null);
+  const activePlugin = ref<PreviewPlugin | null>(null);
+  const isOpen = computed(() => !!activeItem.value);
+  let pendingClose: Promise<void> | null = null;
+
+  const getExtension = (item: FileItem) => {
+    if (!item) return '';
+    const kind = String(item.kind || '').toLowerCase();
+    if (kind && kind !== 'directory') return kind;
+
+    const name = String(item.name || '');
+    const lastDot = name.lastIndexOf('.');
+    return lastDot > 0 ? name.slice(lastDot + 1).toLowerCase() : '';
+  };
+
+  // Helper: Build full path
+  const getFullPath = (item: FileItem) => {
+    if (!item?.name) return '';
+    const parent = normalizePath(item.path || '');
+    return normalizePath(parent ? `${parent}/${item.name}` : item.name);
+  };
+
+  // Get siblings from the same directory
+  const getSiblings = () => {
+    const fileStore = useFileStore();
+    const items = fileStore.getCurrentPathItems || [];
+    return items;
+  };
+
+  const createApi = (item: FileItem): PreviewContext['api'] => ({
+    getPreviewUrl: (targetItem) => getPreviewUrl(getFullPath(targetItem || item)),
+    getMediaTracks: (targetItem) => fetchMediaTracks(getFullPath(targetItem || item)),
+    getSubtitleUrl: (targetItem, track) => getSubtitleUrl(getFullPath(targetItem || item), track),
+    fetchContent: () => fetchFileContent(getFullPath(item)),
+    getSiblings,
+    openEditor: () => {
+      const path = getFullPath(item);
+      if (path) {
+        // Encode each segment to handle special characters like #
+        const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+        router.push({ path: `/editor/${encodedPath}` });
+      }
+    },
+    download: async (targetItem = item) => {
+      const path = getFullPath(targetItem);
+      if (!path) return;
+
+      const response = await downloadItems([path]);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = targetItem.name || 'download';
+      link.click();
+
+      URL.revokeObjectURL(url);
+    },
+    close: () => close(),
+  });
+
+  // Plugin Management
+  const register = (plugin: PreviewPlugin) => {
+    if (!plugin?.id) return;
+
+    // Remove existing plugin with same id
+    plugins.value = plugins.value.filter((p) => p.id !== plugin.id);
+
+    // Add and sort by priority (descending)
+    plugins.value.push(plugin);
+    plugins.value.sort((a, b) => {
+      const priorityA = a.priority ?? 0;
+      const priorityB = b.priority ?? 0;
+      return priorityB - priorityA || a.id.localeCompare(b.id);
+    });
+  };
+
+  const unregister = (pluginId: string) => {
+    plugins.value = plugins.value.filter((p) => p.id !== pluginId);
+  };
+
+  // Find matching plugin
+  const findPlugin = (item: FileItem) => {
+    if (!item) return null;
+
+    const extension = getExtension(item);
+    const fullPath = getFullPath(item);
+    const previewUrl = getPreviewUrl(fullPath);
+    const api = createApi(item);
+
+    const context: PreviewContext = {
+      item: { ...item },
+      extension,
+      filePath: fullPath,
+      previewUrl,
+      // Preview components can keep small, ephemeral state which their
+      // lifecycle hooks need when the preview is about to close.
+      previewState: {},
+      api,
+    };
+
+    // Find first matching plugin
+    for (const plugin of plugins.value) {
+      try {
+        if (plugin.match?.(context)) {
+          return { plugin, context };
+        }
+      } catch (error) {
+        console.error(`Plugin ${plugin.id} match error:`, error);
+      }
+    }
+
+    return null;
+  };
+
+  const open = (item: FileItem) => {
+    const match = findPlugin(item);
+    if (!match) return false;
+
+    const { plugin, context } = match;
+
+    try {
+      plugin.onOpen?.(context);
+    } catch (error) {
+      console.error(`Plugin ${plugin.id} onOpen error:`, error);
+    }
+
+    activeItem.value = context;
+    activePlugin.value = plugin;
+
+    return true;
+  };
+
+  /**
+   * The page is going away, and there is no time left to ask for anything.
+   *
+   * A tab being closed gives a handler one synchronous moment: a promise
+   * chained after a request will not run, and a second request that waited for
+   * the first would never be sent. So the close hook is told that this is what
+   * is happening, and a plugin that has something to tell the server sends it
+   * in one breath — see the ONLYOFFICE plugin, which ends its editing session
+   * with a single beacon rather than the two calls it makes when there is time.
+   *
+   * Nothing here touches the state: whatever this store holds is about to stop
+   * existing anyway, and clearing it would only risk cancelling the very
+   * request being sent.
+   */
+  const endForUnload = () => {
+    const plugin = activePlugin.value;
+    const item = activeItem.value;
+    if (!plugin || !item) return false;
+    try {
+      plugin.onBeforeClose?.(item, { unloading: true });
+    } catch (error) {
+      console.warn(`Plugin ${plugin.id} onBeforeClose error while unloading:`, error);
+    }
+    return true;
+  };
+
+  const close = () => {
+    if (pendingClose) return pendingClose;
+    if (!activePlugin.value || !activeItem.value) return;
+
+    const plugin = activePlugin.value;
+    const item = activeItem.value;
+
+    pendingClose = Promise.resolve(plugin.onBeforeClose?.(item, { unloading: false }))
+      .catch((error) => {
+        // A preview must always remain closable. Plugins can use this hook for
+        // best-effort cleanup such as asking ONLYOFFICE to flush changes.
+        console.warn(`Plugin ${plugin.id} onBeforeClose error:`, error);
+      })
+      .then(() => {
+        try {
+          plugin.onClose?.(item);
+        } catch (error) {
+          console.error(`Plugin ${plugin.id} onClose error:`, error);
+        }
+
+        // A new preview may have been opened while an asynchronous close hook
+        // was pending; never close that newer preview by accident.
+        if (activePlugin.value === plugin && activeItem.value === item) {
+          activeItem.value = null;
+          activePlugin.value = null;
+        }
+      })
+      .finally(() => {
+        pendingClose = null;
+      });
+
+    return pendingClose;
+  };
+
+  return {
+    // State
+    plugins,
+    isOpen,
+    activeItem,
+    activePlugin,
+
+    // Actions
+    register,
+    unregister,
+    open,
+    close,
+    endForUnload,
+    findPlugin,
+  };
+});

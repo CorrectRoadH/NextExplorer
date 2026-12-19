@@ -4,18 +4,20 @@ This document covers local development, testing, and release workflows for nextE
 
 ## Project Layout
 
-- `frontend/` – Vue 3 + Vite SPA (Pinia, TailwindCSS).
-- `backend/` – Express server exposing the file-system API, thumbnail generation, uploads, and terminal bridge.
+- `frontend/` – Vue 3 + TypeScript + Vite SPA (Pinia, TailwindCSS).
+- `backend/` – TypeScript Express server exposing the file-system API, thumbnail generation, uploads, and terminal bridge.
 - `docs/` – VitePress documentation site.
 - `Dockerfile` – Multi-stage build that bakes the frontend into the backend image.
 - `docker/` – Docker Compose templates (development + deployment variants).
 
 ## Prerequisites
 
-- Node.js 18 or later and npm 9 or later.
+- Node.js 26.15.1 (see `.node-version`) and its bundled npm.
 - FFmpeg installed locally (the Docker image installs it automatically).
 - Docker Desktop / Docker Engine + Compose v2 if you plan to build or run containers.
 - macOS/Linux with file-system permissions to mount your working directories under `/mnt`, persistent config under `/config`, and caches under `/cache`.
+
+Run `npm run typecheck` at the repository root to check both workspaces and the strict [plugin contracts](docs/experience/menu-plugins.md). The [migration notes](docs/experience/typescript.md) describe Node’s native TypeScript support.
 
 ## Local Setup
 
@@ -35,8 +37,8 @@ Tip: use `npm ci` for a clean install in CI or when debugging dependency issues.
 npm run dev:backend
 ```
 
-- `npm run dev:backend` runs `node --watch backend/src/server.js` to reload automatically on backend changes.
-- Common environment variables (see `backend/src/config/env.js` for the full, canonical list and defaults):
+- `npm run dev:backend` runs `node --watch backend/src/server.ts` to reload automatically on backend changes.
+- Common environment variables (see `backend/src/config/env.ts` for the full, canonical list and defaults):
   - `PORT` (default `3000`)
   - `VOLUME_ROOT` (default `/mnt`)
   - `CONFIG_DIR` (default `/config`)
@@ -87,11 +89,11 @@ npm run dev:frontend
 
 #### Features Store Architecture
 
-The frontend uses a centralized Pinia store (`frontend/src/stores/features.js`) to manage all runtime configuration from Docker environment variables. This provides optimal performance and consistency.
+The frontend uses a centralized Pinia store (`frontend/src/stores/features.ts`) to manage all runtime configuration from Docker environment variables. This provides optimal performance and consistency.
 
 **Key Characteristics**:
 
-- **Eager initialization**: Features load immediately at app startup (`main.js`) in parallel with other initialization
+- **Eager initialization**: Features load immediately at app startup (`main.ts`) in parallel with other initialization
 - **Single source of truth**: All components access features through the store, ensuring consistency
 - **Performance optimized**: Only one HTTP request to `/api/features` per app load
 - **Reactive state**: Components automatically update when features load

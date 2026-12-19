@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { storeToRefs } from 'pinia';
 import { BellIcon } from '@heroicons/vue/24/outline';
 import { useNotificationsStore } from '@/stores/notifications';

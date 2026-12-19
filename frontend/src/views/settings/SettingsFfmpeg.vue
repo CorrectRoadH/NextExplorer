@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import { useAppSettings } from '@/stores/appSettings';
 import { useI18n } from 'vue-i18n';
@@ -6,7 +6,9 @@ import { useI18n } from 'vue-i18n';
 const appSettings = useAppSettings();
 const { t } = useI18n();
 const local = reactive({ ffmpegPath: '', ffprobePath: '' });
-const original = computed(() => appSettings.systemSettings.ffmpeg || {});
+const original = computed<{ ffmpegPath?: string; ffprobePath?: string }>(
+  () => appSettings.systemSettings.ffmpeg || {}
+);
 
 const reset = () => {
   local.ffmpegPath = original.value.ffmpegPath || '';

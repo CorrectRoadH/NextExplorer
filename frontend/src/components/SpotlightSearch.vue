@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { matchLabelKey } from '@/utils/searchMatch';
 import { ref, computed, watch, nextTick, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -19,7 +19,7 @@ const query = ref('');
 const inputRef = ref(null);
 const resultsContainerRef = ref(null);
 // Use shallowRef to prevent deep reactivity on large result arrays
-const results = shallowRef([]);
+const results = shallowRef<readonly any[]>([]);
 const loading = ref(false);
 const errorMsg = ref('');
 const activeIndex = ref(-1);

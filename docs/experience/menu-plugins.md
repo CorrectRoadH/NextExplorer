@@ -1,15 +1,17 @@
 # Context menu plugins
 
-A menu plugin adds commands to the file browser. Put a trusted JavaScript module in
-`frontend/src/plugins/menu/*.plugin.js` and rebuild the frontend. Vite bundles these
+A menu plugin adds commands to the file browser. Put a trusted TypeScript module in
+`frontend/src/plugins/menu/*.plugin.ts` and rebuild the frontend. Vite bundles these
 modules with the application. They run with the same browser privileges as the rest
 of the frontend. Only include code you would accept in the application itself.
 
 ## Example
 
-Save this as `copyUppercase.plugin.js` to add a command for a single file.
+Save this as `copyUppercase.plugin.ts` to add a command for a single file.
 
-```js
+```ts
+import type { MenuPlugin } from '../contracts';
+
 export default {
   id: 'copy-uppercase',
   actions({ kind, items }) {
@@ -22,7 +24,7 @@ export default {
       },
     ];
   },
-};
+} satisfies MenuPlugin;
 ```
 
 Run `npm run dev -w frontend` with the backend available. Right-click a file,
@@ -49,6 +51,6 @@ HTTPS or localhost. Remove the module and rebuild to remove the command.
 - The host supplies no filesystem handles or credentials. Use the existing API
   for file operations. The server must enforce access checks on every request.
 
-See [the bundled clipboard commands](https://github.com/CorrectRoadH/NextExplorer/blob/main/frontend/src/plugins/menu/clipboard.plugin.js)
+See [the bundled clipboard commands](https://github.com/CorrectRoadH/NextExplorer/blob/main/frontend/src/plugins/menu/clipboard.plugin.ts)
 for selection and background examples. File previews use the separate
-[preview manager](https://github.com/CorrectRoadH/NextExplorer/blob/main/frontend/src/plugins/preview/manager.js).
+[preview manager](https://github.com/CorrectRoadH/NextExplorer/blob/main/frontend/src/plugins/preview/manager.ts).

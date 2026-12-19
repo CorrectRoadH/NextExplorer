@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -24,7 +24,7 @@ const router = useRouter();
 usePageTitle('');
 const auth = useAuthStore();
 
-const shareToken = computed(() => route.params.token || '');
+const shareToken = computed(() => String(route.params.token || ''));
 
 // State
 const loading = ref(true);

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { CommandLineIcon, ChevronDownIcon } from '@heroicons/vue/24/outline';
 import { useI18n } from 'vue-i18n';

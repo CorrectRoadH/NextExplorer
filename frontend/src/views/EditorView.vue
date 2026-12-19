@@ -180,7 +180,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, shallowRef, watch, computed } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -532,7 +532,7 @@ const leaveTheOrdinaryWay = () => {
     // Back to the trash, in the deleted folder the file was read from.
     const segments = trashEntryPath.value.split('/').filter(Boolean);
     segments.pop();
-    const query = {};
+    const query: { item?: any; path?: any } = {};
     if (trashEntryPath.value) query.item = trashItemId.value;
     if (segments.length) query.path = segments.join('/');
     router.replace({ name: 'Trash', query });

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ServerIcon, ChevronDownIcon } from '@heroicons/vue/24/outline';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';

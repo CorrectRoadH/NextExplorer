@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFeaturesStore } from '@/stores/features';
@@ -57,7 +57,7 @@ const setMode = async (next) => {
         :disabled="Boolean(lockedBy) || saving"
         :aria-label="t('settings.folderSize.running')"
         data-testid="folder-size-mode"
-        @change="setMode($event.target.value)"
+        @change="setMode(($event.target as HTMLSelectElement).value)"
       >
         <option v-for="value in MODES" :key="value" :value="value">{{ modeLabel(value) }}</option>
       </select>

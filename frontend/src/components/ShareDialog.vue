@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAppSettings } from '@/stores/appSettings';
@@ -315,7 +315,21 @@ async function submitShare() {
     isCreating.value = true;
     error.value = '';
 
-    const shareData = {
+    const shareData: {
+      accessMode: string;
+      allowDelete: boolean;
+      allowDownload: boolean;
+      allowCreateFolder: boolean;
+      allowCreateFile: boolean;
+      allowUpload: boolean;
+      versionsVisible: boolean;
+      versionsDownload: boolean;
+      sharingType: string;
+      userIds: any[];
+      expiresAt: any;
+      label: string | null;
+      password?: any;
+    } = {
       accessMode: accessMode.value,
       allowDelete: allowDelete.value,
       allowDownload: allowDownload.value,
@@ -346,10 +360,9 @@ async function submitShare() {
       return;
     }
 
-    shareData.sourcePath = sourcePath.value;
     shareData.password = enablePassword.value ? password.value : null;
 
-    const result = await createShare(shareData);
+    const result = await createShare({ ...shareData, sourcePath: sourcePath.value });
     shareResult.value = result;
 
     emit('shareCreated', result);

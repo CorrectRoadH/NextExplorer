@@ -120,7 +120,7 @@
   </teleport>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import {
@@ -165,7 +165,7 @@ watch(
     try {
       const factory = plugin.component;
       const result = typeof factory === 'function' ? await factory() : factory;
-      component.value = result?.default || result;
+      component.value = result && 'default' in result ? result.default : result;
     } catch (error) {
       console.error(`Failed to load plugin ${plugin.id}:`, error);
     }

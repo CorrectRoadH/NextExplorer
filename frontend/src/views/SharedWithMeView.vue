@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useShareList } from '@/composables/shareList';
 import { useRouter } from 'vue-router';

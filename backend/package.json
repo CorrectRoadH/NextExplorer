@@ -2,21 +2,21 @@
   "name": "finder",
   "version": "4.0.0",
   "description": "explorer",
-  "main": "src/server.js",
+  "main": "src/server.ts",
   "engines": {
     "node": ">=26.15.1 <27"
   },
   "scripts": {
-    "download_samples": "node src/scripts/downloadSamples.js",
-    "openapi": "node src/scripts/writeOpenApi.js",
-    "dev": "node --watch src/server.js",
+    "download_samples": "node src/scripts/downloadSamples.ts",
+    "openapi": "node src/scripts/writeOpenApi.ts",
+    "dev": "node --watch src/server.ts",
     "format": "prettier --config ../prettier.config.cjs --write .",
     "format:check": "prettier --config ../prettier.config.cjs --check .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=json-summary",
-    "start": "node --watch src/server.js"
+    "start": "node --watch src/server.ts"
   },
   "author": "Vikram Soni",
   "license": "ISC",

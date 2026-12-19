@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
 
@@ -21,7 +21,18 @@ const props = defineProps({
   x: { type: Number, default: 0 },
   y: { type: Number, default: 0 },
   /** Groups of entries, separated by a rule: `[[{ id, label, icon?, danger?, disabled? }]]`. */
-  sections: { type: Array, default: () => [] },
+  sections: {
+    type: Array as import('vue').PropType<
+      {
+        id: string;
+        label: string;
+        icon?: import('vue').Component;
+        disabled?: boolean;
+        danger?: boolean;
+      }[][]
+    >,
+    default: () => [],
+  },
   label: { type: String, default: '' },
 });
 

@@ -1,3 +1,5 @@
+import tsPlugin from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
 import js from '@eslint/js';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
@@ -23,34 +25,34 @@ import pluginVue from 'eslint-plugin-vue';
 const mayDeleteFromDisk = [
   'backend/src/services/trash/**',
   'backend/src/services/versions/**',
-  'backend/src/services/fileTransferService.js',
+  'backend/src/services/fileTransferService.ts',
   // Its own staging copy of the index database, under the cache directory.
-  'backend/src/services/indexDb.js',
+  'backend/src/services/indexDb.ts',
   // What an operation recorded itself as writing, after a stop interrupted it.
-  'backend/src/services/inFlightFiles.js',
+  'backend/src/services/inFlightFiles.ts',
   // A rename that refuses to overwrite: the old name of a file it has just
   // linked, or an empty placeholder of its own.
-  'backend/src/utils/placeWithoutOverwrite.js',
+  'backend/src/utils/placeWithoutOverwrite.ts',
   // What an undone operation wrote, told apart by inode from what others added.
-  'backend/src/utils/ownedTree.js',
+  'backend/src/utils/ownedTree.ts',
   // Its own decompressed copies of archives, under the cache directory: made
   // again from the archive whenever they are missing, so nothing is lost by
   // taking one away.
-  'backend/src/services/archiveCacheService.js',
-  'backend/src/services/archiveService.js',
-  'backend/src/services/rawPreviewService.js',
-  'backend/src/services/thumbnailService.js',
-  'backend/src/services/tusUploadService.js',
-  'backend/src/services/uploadRemnants.js',
-  'backend/src/services/uploadService.js',
-  'backend/src/routes/onlyoffice.js',
+  'backend/src/services/archiveCacheService.ts',
+  'backend/src/services/archiveService.ts',
+  'backend/src/services/rawPreviewService.ts',
+  'backend/src/services/thumbnailService.ts',
+  'backend/src/services/tusUploadService.ts',
+  'backend/src/services/uploadRemnants.ts',
+  'backend/src/services/uploadService.ts',
+  'backend/src/routes/onlyoffice.ts',
   // A logo it wrote into /config/logos, once another has replaced it, or when
   // the settings could not be switched to it.
-  'backend/src/services/brandingLogo.js',
+  'backend/src/services/brandingLogo.ts',
   // The hidden folder it extracts into, which it made itself and which never
   // holds anything but what came out of the archive.
-  'backend/src/routes/archive.js',
-  'backend/src/routes/zip.js',
+  'backend/src/routes/archive.ts',
+  'backend/src/routes/zip.ts',
   'backend/src/scripts/**',
 ];
 
@@ -96,7 +98,7 @@ export default [
 
   // The backend: CommonJS, running under Node.
   {
-    files: ['backend/**/*.js'],
+    files: ['backend/**/*.ts'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: { ...globals.node },
@@ -105,12 +107,12 @@ export default [
 
   // Its suites and its vitest configuration are ES modules, while src is not.
   {
-    files: ['backend/tests/**/*.js', 'backend/vitest.config.js'],
+    files: ['backend/tests/**/*.ts', 'backend/vitest.config.ts'],
     languageOptions: { sourceType: 'module' },
   },
 
   {
-    files: ['backend/src/**/*.js'],
+    files: ['backend/src/**/*.ts'],
     ignores: mayDeleteFromDisk,
     rules: {
       'no-restricted-properties': [
@@ -142,10 +144,10 @@ export default [
   // The frontend: ES modules in a browser, with Vue's own rules.
   ...pluginVue.configs['flat/essential'].map((config) => ({
     ...config,
-    files: config.files ?? ['frontend/**/*.{js,vue}'],
+    files: config.files ?? ['frontend/**/*.{ts,vue}'],
   })),
   {
-    files: ['frontend/**/*.{js,vue}'],
+    files: ['frontend/**/*.{ts,vue}'],
     languageOptions: { globals: { ...globals.browser } },
   },
   // The documentation site's own components, which run in the reader's browser.
@@ -157,7 +159,7 @@ export default [
   // What builds and tests the frontend runs under Node, not in a browser — and
   // the end-to-end suite drives a browser from Node, so it refers to both.
   {
-    files: ['frontend/*.config.js', 'frontend/vitest.setup.js', 'frontend/e2e/**/*.{js,mjs}'],
+    files: ['frontend/*.config.ts', 'frontend/vitest.setup.ts', 'frontend/e2e/**/*.{ts,mjs}'],
     languageOptions: { globals: { ...globals.node } },
   },
 
@@ -176,5 +178,25 @@ export default [
 
   // Last, so that everything Prettier decides is switched off here rather than
   // argued about twice.
+  {
+    files: ['frontend/**/*.ts', 'backend/**/*.ts'],
+    languageOptions: { parser: tsParser },
+    plugins: { '@typescript-eslint': tsPlugin },
+    rules: {
+      'no-redeclare': ['error', { builtinGlobals: false }],
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { caughtErrorsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    files: ['frontend/**/*.vue'],
+    languageOptions: { parserOptions: { parser: tsParser } },
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { caughtErrorsIgnorePattern: '^_' }],
+    },
+    plugins: { '@typescript-eslint': tsPlugin },
+  },
   prettier,
 ];

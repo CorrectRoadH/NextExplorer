@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { PlusIcon, ChevronRightIcon } from '@heroicons/vue/24/outline';
 import { useToggle, onClickOutside } from '@vueuse/core';
@@ -174,13 +174,13 @@ const createOfficeDocument = async ({ format, name }) => {
 };
 
 const uploadFolder = async () => {
+  closeMenus();
   await openDialog({ directory: true });
-  //process()
 };
 
 const uploadFiles = async () => {
+  closeMenus();
   await openDialog();
-  //process()
 };
 
 const createFolder = async () => {

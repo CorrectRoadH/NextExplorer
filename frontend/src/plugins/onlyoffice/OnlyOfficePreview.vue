@@ -47,7 +47,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue';
 import { DocumentEditor } from '@onlyoffice/document-editor-vue';
 import { useI18n } from 'vue-i18n';
@@ -378,7 +378,7 @@ const refreshDocument = async () => {
   startSessionHeartbeat();
 };
 
-const requestForceSave = async ({ reason = 'auto' } = {}) => {
+const requestForceSave = async ({ reason = 'auto' }: { reason?: string } = {}) => {
   if (reason === 'close') clearAutoSaveTimer();
   const sessionId = previewState.forceSaveSessionId;
   if (!documentPath.value || !sessionId) return { queued: false };
@@ -505,7 +505,12 @@ const restoreFromHistory = async (version) => {
 
 const historyEvents = (cfg) => {
   if (viewedVersionId.value || !featuresStore.versionsEnabled) return {};
-  const events = {
+  const events: {
+    onRequestHistory(): void;
+    onRequestHistoryData(event: any): void;
+    onRequestHistoryClose(): void;
+    onRequestRestore?: any;
+  } = {
     onRequestHistory() {
       void showHistory();
     },
@@ -570,7 +575,7 @@ watch(
  * rebuild whose configuration never arrived, where there is an error to show
  * and the editor has to make way for it.
  */
-const load = async ({ inPlace = false } = {}) => {
+const load = async ({ inPlace = false }: { inPlace?: any } = {}) => {
   clearAutoSaveTimer();
   clearSessionHeartbeat();
   changesObserved = false;

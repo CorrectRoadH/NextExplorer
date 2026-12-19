@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, reactive, watch } from 'vue';
 import { useAppSettings } from '@/stores/appSettings';
 import { useFeaturesStore } from '@/stores/features';
@@ -493,7 +493,7 @@ const save = async () => {
           <select
             :value="quickActions.displayMode"
             class="rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs sm:text-sm p-2"
-            @change="quickActions.setDisplayMode($event.target.value)"
+            @change="quickActions.setDisplayMode(($event.target as HTMLSelectElement).value)"
           >
             <option value="full">{{ t('settings.userPreferences.quickActionsModeFull') }}</option>
             <option value="compact">
@@ -514,7 +514,7 @@ const save = async () => {
             :value="quickActions.position"
             data-test="preferences-quick-actions-position"
             class="shrink-0 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs sm:text-sm p-2"
-            @change="quickActions.setPosition($event.target.value)"
+            @change="quickActions.setPosition(($event.target as HTMLSelectElement).value)"
           >
             <option value="after">
               {{ t('settings.userPreferences.quickActionsPositionAfter') }}

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { onLongPress } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
@@ -411,7 +411,7 @@ if (isTouchDevice.value) {
           />
         </template>
         <template v-else>
-          {{ ellipses(item.name, (maxl = 15))
+          {{ ellipses(item.name, 15)
           }}<ReadOnlyMark
             v-if="item.readOnly"
             :reason="item.readOnly"

@@ -39,8 +39,8 @@ Additional fields may be included based on the error type:
 
 Base class for all operational errors. Extend this to create custom error types.
 
-```javascript
-const { AppError } = require('../errors/AppError');
+```ts
+const { AppError } = require('../errors/AppError.ts');
 throw new AppError('Something went wrong', 500);
 ```
 
@@ -48,8 +48,8 @@ throw new AppError('Something went wrong', 500);
 
 For input validation failures.
 
-```javascript
-const { ValidationError } = require('../errors/AppError');
+```ts
+const { ValidationError } = require('../errors/AppError.ts');
 throw new ValidationError('Invalid email format');
 
 // With field details
@@ -63,8 +63,8 @@ throw new ValidationError('Validation failed', {
 
 For authentication failures.
 
-```javascript
-const { UnauthorizedError } = require('../errors/AppError');
+```ts
+const { UnauthorizedError } = require('../errors/AppError.ts');
 throw new UnauthorizedError('Invalid credentials');
 ```
 
@@ -72,8 +72,8 @@ throw new UnauthorizedError('Invalid credentials');
 
 For authorization/permission failures.
 
-```javascript
-const { ForbiddenError } = require('../errors/AppError');
+```ts
+const { ForbiddenError } = require('../errors/AppError.ts');
 throw new ForbiddenError('Path is read-only');
 ```
 
@@ -81,8 +81,8 @@ throw new ForbiddenError('Path is read-only');
 
 For missing resources.
 
-```javascript
-const { NotFoundError } = require('../errors/AppError');
+```ts
+const { NotFoundError } = require('../errors/AppError.ts');
 throw new NotFoundError('File not found');
 ```
 
@@ -90,8 +90,8 @@ throw new NotFoundError('File not found');
 
 For resource state conflicts.
 
-```javascript
-const { ConflictError } = require('../errors/AppError');
+```ts
+const { ConflictError } = require('../errors/AppError.ts');
 throw new ConflictError('User already exists');
 ```
 
@@ -99,8 +99,8 @@ throw new ConflictError('User already exists');
 
 For rate limiting.
 
-```javascript
-const { RateLimitError } = require('../errors/AppError');
+```ts
+const { RateLimitError } = require('../errors/AppError.ts');
 throw new RateLimitError('Too many login attempts', retryAfterSeconds);
 ```
 
@@ -108,8 +108,8 @@ throw new RateLimitError('Too many login attempts', retryAfterSeconds);
 
 For unexpected server errors.
 
-```javascript
-const { InternalError } = require('../errors/AppError');
+```ts
+const { InternalError } = require('../errors/AppError.ts');
 throw new InternalError('Database connection failed');
 ```
 
@@ -117,8 +117,8 @@ throw new InternalError('Database connection failed');
 
 For unsupported file/media types.
 
-```javascript
-const { UnsupportedMediaTypeError } = require('../errors/AppError');
+```ts
+const { UnsupportedMediaTypeError } = require('../errors/AppError.ts');
 throw new UnsupportedMediaTypeError('File type not supported');
 ```
 
@@ -128,9 +128,9 @@ throw new UnsupportedMediaTypeError('File type not supported');
 
 Wrap your route handlers with `asyncHandler` to automatically catch errors:
 
-```javascript
-const asyncHandler = require('../utils/asyncHandler');
-const { ValidationError, NotFoundError } = require('../errors/AppError');
+```ts
+const asyncHandler = require('../utils/asyncHandler.ts');
+const { ValidationError, NotFoundError } = require('../errors/AppError.ts');
 
 router.post(
   '/items',
@@ -156,7 +156,7 @@ router.post(
 
 For routes that need custom error handling:
 
-```javascript
+```ts
 router.post('/items', async (req, res, next) => {
   try {
     // Your route logic

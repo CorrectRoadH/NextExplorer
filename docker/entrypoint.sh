@@ -105,7 +105,7 @@ if is_true "$DEMO_MODE" && is_true "$DEMO_SAMPLES"; then
     echo "WARN: could not create ${SAMPLES_DIR}; continuing without seeded samples"
   fi
 
-  if ! SAMPLE_URL="$SAMPLE_URL" SAMPLES_DIR="$SAMPLES_DIR" node /app/src/scripts/downloadSamples.js; then
+  if ! SAMPLE_URL="$SAMPLE_URL" SAMPLES_DIR="$SAMPLES_DIR" node /app/src/scripts/downloadSamples.ts; then
     echo "WARN: DEMO_MODE sample download failed; continuing without seeded samples"
   fi
   

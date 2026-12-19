@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 const props = defineProps({
   label: { type: String, default: '' },
   bg: { type: String, default: '#6B7280' }, // gray-500

@@ -48,7 +48,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DOMPurify from 'dompurify';
@@ -116,7 +116,9 @@ const tooBig = (size) =>
  */
 const renderMarkdown = async (source) => {
   const { marked } = await import('marked');
-  const fragment = DOMPurify.sanitize(marked.parse(source), { RETURN_DOM_FRAGMENT: true });
+  const fragment = DOMPurify.sanitize(marked.parse(source, { async: false }), {
+    RETURN_DOM_FRAGMENT: true,
+  });
   await nextTick();
   if (!rendered.value) return;
   rendered.value.replaceChildren(fragment);

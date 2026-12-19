@@ -24,6 +24,8 @@ jobs:
 
       - run: npm ci
 
+      - run: npm run typecheck
+
       - name: Bundle the frontend
         run: npm run build
 
@@ -34,7 +36,7 @@ jobs:
           VOLUME_ROOT: ${{ runner.temp }}/files
         run: |
           mkdir -p "$CONFIG_DIR" "$CACHE_DIR" "$VOLUME_ROOT"
-          # Requiring app.js pulls in every route, service and middleware, so a
+          # Requiring app.ts pulls in every route, service and middleware, so a
           # missing file fails here rather than on someone's machine. The delay
           # lets the deferred work (migrations, session store) report too.
-          node -e "require('./backend/src/app.js'); setTimeout(() => process.exit(0), 5000)"
+          node -e "require('./backend/src/app.ts'); setTimeout(() => process.exit(0), 5000)"

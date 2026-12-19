@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useAppSettings } from '@/stores/appSettings';
 import { useI18n } from 'vue-i18n';
@@ -304,7 +304,7 @@ const useDefaultLogo = () => {
               :src="logoPreviewUrl"
               :alt="t('common.logoAlt', { name: local.appName })"
               class="h-10 w-auto"
-              @error="$event.target.style.display = 'none'"
+              @error="($event.target as HTMLImageElement).style.display = 'none'"
             />
             <span class="text-lg font-bold text-zinc-900 dark:text-zinc-100">{{
               local.appName

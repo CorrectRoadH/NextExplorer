@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { onKeyStroke } from '@vueuse/core';
 import { TransitionRoot, TransitionChild } from '@headlessui/vue';

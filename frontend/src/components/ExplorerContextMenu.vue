@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { offset, flip, shift, useFloating, autoUpdate } from '@floating-ui/vue';
 import { useI18n } from 'vue-i18n';
@@ -46,7 +46,7 @@ const router = useRouter();
 
 const isOpen = ref(false);
 const pointer = ref({ x: 0, y: 0 });
-const contextKind = ref('background'); // background | file | directory
+const contextKind = ref<'background' | 'directory' | 'file'>('background'); // background | file | directory
 const targetItem = ref(null);
 const isMutatingFavorite = ref(false);
 
@@ -73,7 +73,7 @@ const floatingStyles = computed(() => ({
 }));
 
 const referenceStyles = computed(() => ({
-  position: 'fixed',
+  position: 'fixed' as const,
   left: `${pointer.value.x}px`,
   top: `${pointer.value.y}px`,
 }));

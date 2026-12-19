@@ -15,7 +15,7 @@ This project uses the modern **Vitest + Supertest** stack for testing Express.js
 - `utils/` — low-level utilities such as `pathUtils` that enforce safe file operations and normalization
 - `helpers/` — shared fixtures or helpers (e.g., `env-test-utils`) used across suites
 
-Keep file names aligned with the code under test (e.g., `services/settings.test.js` targets `src/services/settingsService.js`).
+Keep file names aligned with the code under test (e.g., `services/settings.test.ts` targets `src/services/settingsService.ts`).
 
 ## Running the Suite
 
@@ -31,10 +31,10 @@ npm run test:coverage # Run with coverage report
 
 ### Basic Structure
 
-```javascript
+```ts
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
-import { setupTestEnv } from '../helpers/env-test-utils.js';
+const { setupTestEnv } = require('../helpers/env-test-utils.ts');
 
 describe('My Feature', () => {
   let envContext;
@@ -60,13 +60,13 @@ describe('My Feature', () => {
 
 ### Testing Routes with Supertest
 
-```javascript
+```ts
 import { describe, it, expect } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 
 const buildApp = () => {
-  const myRouter = require('../../src/routes/myRouter');
+  const myRouter = require('../../src/routes/myRouter.ts');
   const app = express();
   app.use(express.json());
   app.use('/api', myRouter);
@@ -94,7 +94,7 @@ Creates an isolated test environment with:
 - Environment variable overrides
 - Module cache management for fresh requires
 
-```javascript
+```ts
 const envContext = await setupTestEnv({
   tag: 'my-test-', // Prefix for temp directory
   modules: ['src/services/db'], // Modules to clear from cache
@@ -116,7 +116,7 @@ Clears a specific module from Node's require cache, allowing fresh imports.
 
 Temporarily overrides environment variables and returns a restore function.
 
-```javascript
+```ts
 const restore = overrideEnv({ NODE_ENV: 'test' });
 // ... run tests ...
 restore(); // Restore original values
@@ -126,13 +126,13 @@ restore(); // Restore original values
 
 The codebase follows the "Golden Rule" for Express testing:
 
-- `src/app.js` - Exports `createApp()` function that configures middleware and routes
-- `src/server.js` - Imports app and calls `app.listen()` (entry point for production)
+- `src/app.ts` - Exports `createApp()` function that configures middleware and routes
+- `src/server.ts` - Imports app and calls `app.listen()` (entry point for production)
 
 This separation allows tests to import the app without starting a real server:
 
-```javascript
-import { createApp } from '../../src/app.js';
+```ts
+const { createApp } = require('../../src/app.ts');
 
 const app = await createApp({
   skipBootstrap: true,

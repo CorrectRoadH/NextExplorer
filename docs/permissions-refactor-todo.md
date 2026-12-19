@@ -14,13 +14,13 @@ The outcome should be **one permission oracle** used by all routes, with a small
 
 ## Current implementation (quick map)
 
-- Central policy (best candidate “source of truth”): `backend/src/services/accessManager.js`
-- Global path rules (`rw|ro|hidden`) stored in settings: `backend/src/services/accessControlService.js`
-- Guest session attachment + precedence rules: `backend/src/middleware/authMiddleware.js`
-- Path space parsing (magic first segment): `backend/src/utils/pathUtils.js`
-- Share endpoints + share-browse: `backend/src/routes/shares.js`
-- Main browse endpoint: `backend/src/routes/browse.js`
-- Frontend uses `/api/browse/*` for normal paths and `/api/share/:token/browse/*` for share paths: `frontend/src/stores/fileStore.js`
+- Central policy (best candidate “source of truth”): `backend/src/services/accessManager.ts`
+- Global path rules (`rw|ro|hidden`) stored in settings: `backend/src/services/accessControlService.ts`
+- Guest session attachment + precedence rules: `backend/src/middleware/authMiddleware.ts`
+- Path space parsing (magic first segment): `backend/src/utils/pathUtils.ts`
+- Share endpoints + share-browse: `backend/src/routes/shares.ts`
+- Main browse endpoint: `backend/src/routes/browse.ts`
+- Frontend uses `/api/browse/*` for normal paths and `/api/share/:token/browse/*` for share paths: `frontend/src/stores/fileStore.ts`
 
 ## Invariants we must preserve (confirm in product)
 
@@ -35,12 +35,12 @@ The outcome should be **one permission oracle** used by all routes, with a small
 ## Known inconsistencies / bugs (to fix during refactor)
 
 - [x] Replace route-local checks that only use `getPermissionForPath()` (path rules) with `accessManager` decisions:
-  - `backend/src/routes/files/utils.js` (`assertWritable`)
-  - `backend/src/routes/files/transfer.js` (pre-checks for copy/move)
-  - `backend/src/routes/search.js` (hidden filtering)
-- [x] Fix `/api/browse/*` hidden filtering: it currently calls `getPermissionForPath()` on `share/<token>/...` paths, which do not match underlying volume rules. See `backend/src/routes/browse.js`.
-- [x] Fix `/api/share/:token/browse/*` directory listing to enforce hidden rules per child (currently no hidden filtering). See `backend/src/routes/shares.js`.
-- [x] Decide and document reserved namespace collisions: volume/user-volume labels named `personal`, `share`, or `volumes` are treated as special path spaces. See `backend/src/utils/pathUtils.js`.
+  - `backend/src/routes/files/utils.ts` (`assertWritable`)
+  - `backend/src/routes/files/transfer.ts` (pre-checks for copy/move)
+  - `backend/src/routes/search.ts` (hidden filtering)
+- [x] Fix `/api/browse/*` hidden filtering: it currently calls `getPermissionForPath()` on `share/<token>/...` paths, which do not match underlying volume rules. See `backend/src/routes/browse.ts`.
+- [x] Fix `/api/share/:token/browse/*` directory listing to enforce hidden rules per child (currently no hidden filtering). See `backend/src/routes/shares.ts`.
+- [x] Decide and document reserved namespace collisions: volume/user-volume labels named `personal`, `share`, or `volumes` are treated as special path spaces. See `backend/src/utils/pathUtils.ts`.
 - [x] Remove or gate noisy debug logging in `resolveLogicalPath` / `resolveSharePath` / auth middleware.
 
 ## Refactor approach (high-level)
@@ -69,7 +69,7 @@ The outcome should be **one permission oracle** used by all routes, with a small
 ### C. Remove duplicated / contradictory checks in routes
 
 - [ ] For each file mutation endpoint, require authorization via a single helper:
-  - upload (`backend/src/services/uploadService.js`)
+  - upload (`backend/src/services/uploadService.ts`)
   - create folder, rename, move/copy, delete, zip compress/extract, editor save, chmod/chown
 - [ ] Standardize error mapping:
   - unauthorized vs forbidden vs not found (avoid leaking existence when `hidden`)
@@ -110,20 +110,20 @@ The outcome should be **one permission oracle** used by all routes, with a small
 ### 3) Migrate browse endpoints to shared listing
 
 - [x] Implement `listDirectory()` service
-- [x] Switch `backend/src/routes/browse.js` to use it
-- [x] Switch `backend/src/routes/shares.js` browse handler to use it
+- [x] Switch `backend/src/routes/browse.ts` to use it
+- [x] Switch `backend/src/routes/shares.ts` browse handler to use it
 - [x] Confirm frontend still works (share browsing uses `/api/share/:token/browse/*`).
 
 ### 4) Migrate mutation endpoints (one-by-one)
 
-- [x] upload path auth (`backend/src/services/uploadService.js`)
-- [x] folder create (`backend/src/routes/files/folder.js`)
-- [x] rename (`backend/src/routes/files/rename.js`)
-- [x] transfer copy/move (`backend/src/services/fileTransferService.js` + route wrappers)
-- [x] delete (`backend/src/services/fileTransferService.js` + route wrapper)
-- [x] zip extract/compress (`backend/src/routes/zip.js`)
-- [x] editor save (`backend/src/routes/editor.js`)
-- [x] chmod/chown (`backend/src/routes/permissions.js`)
+- [x] upload path auth (`backend/src/services/uploadService.ts`)
+- [x] folder create (`backend/src/routes/files/folder.ts`)
+- [x] rename (`backend/src/routes/files/rename.ts`)
+- [x] transfer copy/move (`backend/src/services/fileTransferService.ts` + route wrappers)
+- [x] delete (`backend/src/services/fileTransferService.ts` + route wrapper)
+- [x] zip extract/compress (`backend/src/routes/zip.ts`)
+- [x] editor save (`backend/src/routes/editor.ts`)
+- [x] chmod/chown (`backend/src/routes/permissions.ts`)
 
 ### 5) Delete dead/duplicate helpers and normalize responses
 
@@ -133,7 +133,7 @@ The outcome should be **one permission oracle** used by all routes, with a small
 
 ## Progress log
 
-- 2026-02-01: Added `backend/src/services/directoryListingService.js` and switched `/api/browse/*` + `/api/share/:token/browse/*` to it; removed `assertWritable` and other route-local permission prechecks; aligned search filtering with `accessManager`; all backend tests passing.
+- 2026-02-01: Added `backend/src/services/directoryListingService.ts` and switched `/api/browse/*` + `/api/share/:token/browse/*` to it; removed `assertWritable` and other route-local permission prechecks; aligned search filtering with `accessManager`; all backend tests passing.
 
 ### 6) Cleanup and hardening
 

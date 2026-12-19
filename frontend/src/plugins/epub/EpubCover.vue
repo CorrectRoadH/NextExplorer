@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useFileStore } from '@/stores/fileStore';
 import FileIcon from '@/icons/FileIcon.vue';

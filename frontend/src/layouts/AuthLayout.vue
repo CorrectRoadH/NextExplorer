@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import HeaderLogo from '@/components/HeaderLogo.vue';
 import LanguageSelector from '@/components/LanguageSelector.vue';
 import { useI18n } from 'vue-i18n';
