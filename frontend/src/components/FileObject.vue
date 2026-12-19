@@ -172,7 +172,12 @@ const handleToggleSelection = (event) => {
 const handleClick = (event) => {
   if (isRenaming.value) return;
   if (!isTouchDevice.value) {
-    handleSelection(props.item, event);
+    if (event.detail > 1) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      handleSelection(props.item, event);
+    } else {
+      openItem(props.item);
+    }
     return;
   }
 
@@ -189,12 +194,6 @@ const handleClick = (event) => {
     return;
   }
 
-  openItem(props.item);
-};
-
-const handleDblClick = () => {
-  if (isRenaming.value) return;
-  if (isTouchDevice.value && selectionMode.value) return;
   openItem(props.item);
 };
 
@@ -307,7 +306,6 @@ if (isTouchDevice.value) {
       :title="item.name"
       ref="rootRef"
       @click="handleClick"
-      @dblclick="handleDblClick"
       @contextmenu.prevent.stop="handleContextMenu"
       @dragstart="(e) => handleDragStart(e, item)"
       @dragend="handleDragEnd"
@@ -316,7 +314,6 @@ if (isTouchDevice.value) {
       :class="{
         'ring-2 ring-blue-500 dark:ring-blue-400': selected,
         'opacity-60': isCut,
-        'cursor-move': canDragDrop() && !isRenaming,
       }"
     >
       <button
@@ -325,7 +322,9 @@ if (isTouchDevice.value) {
         :class="[
           selectionButtonBaseClass,
           selectionButtonStateClass(selected),
-          selectionMode || selected ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100',
+          selectionMode || selected
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100',
           'absolute right-2 top-2 z-10 h-5 w-5 rounded-md',
         ]"
         :aria-label="`Select ${item.name}`"
@@ -362,7 +361,6 @@ if (isTouchDevice.value) {
       v-if="view === 'grid'"
       ref="rootRef"
       @click="handleClick"
-      @dblclick="handleDblClick"
       @contextmenu.prevent.stop="handleContextMenu"
       @dragstart="(e) => handleDragStart(e, item)"
       @dragend="handleDragEnd"
@@ -371,7 +369,6 @@ if (isTouchDevice.value) {
       :class="[
         { 'opacity-60': isCut },
         selected ? 'bg-blue-50 dark:bg-blue-400/15' : 'hover:bg-zinc-100 dark:hover:bg-white/5',
-        canDragDrop() && !isRenaming ? 'cursor-move' : '',
       ]"
     >
       <button
@@ -380,7 +377,9 @@ if (isTouchDevice.value) {
         :class="[
           selectionButtonBaseClass,
           selectionButtonStateClass(selected),
-          selectionMode || selected ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100',
+          selectionMode || selected
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100',
           'absolute right-2 top-2 z-10 h-5 w-5 rounded-md',
         ]"
         :aria-label="`Select ${item.name}`"
@@ -439,7 +438,6 @@ if (isTouchDevice.value) {
       v-if="view === 'tab'"
       ref="rootRef"
       @click="handleClick"
-      @dblclick="handleDblClick"
       @contextmenu.prevent.stop="handleContextMenu"
       @dragstart="(e) => handleDragStart(e, item)"
       @dragend="handleDragEnd"
@@ -460,7 +458,7 @@ if (isTouchDevice.value) {
           selectionButtonStateClass(selected),
           selectionMode || selected
             ? 'opacity-100'
-            : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100',
+            : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100 focus-visible:opacity-100',
           'absolute right-2 top-2 z-10 h-5 w-5 rounded-md',
         ]"
         :aria-label="`Select ${item.name}`"
@@ -525,7 +523,6 @@ if (isTouchDevice.value) {
       v-if="view === 'list'"
       ref="rootRef"
       @click="handleClick"
-      @dblclick="handleDblClick"
       @contextmenu.prevent.stop="handleContextMenu"
       @dragstart="(e) => handleDragStart(e, item)"
       @dragend="handleDragEnd"
@@ -541,7 +538,6 @@ if (isTouchDevice.value) {
           'text-white dark:text-white bg-blue-600 dark:bg-blue-600/80 group-even/item:bg-blue-600! dark:group-even/item:bg-blue-600/80!':
             selected,
           'opacity-60': isCut && !selected,
-          'cursor-move': canDragDrop() && !isRenaming,
         },
       ]"
       :style="{ gridTemplateColumns: settings.listViewGridTemplateColumns }"
@@ -553,7 +549,9 @@ if (isTouchDevice.value) {
           type="button"
           :class="[
             'absolute -top-1 -bottom-1 left-1/2 z-20 flex w-7 -translate-x-1/2 items-center justify-center',
-            selectionMode || selected ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100',
+            selectionMode || selected
+              ? 'opacity-100'
+              : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100',
           ]"
           :aria-label="`Select ${item.name}`"
           @pointerdown.stop

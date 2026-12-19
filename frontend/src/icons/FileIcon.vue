@@ -43,11 +43,6 @@ const thumbnailUrl = computed(() => {
     return null;
   }
 
-  const kind = (props.item?.kind || '').toLowerCase();
-  if (kind === 'pdf') {
-    return null;
-  }
-
   // the file supports thumbnail
   if (!props.item?.supportsThumbnail) {
     return null;
@@ -72,8 +67,8 @@ const isPreviewable = computed(() => {
     return false;
   }
 
-  if (ext.value === 'pdf') {
-    return false;
+  if (ext.value === 'pdf' || ext.value === 'epub') {
+    return true;
   }
 
   return isPreviewableImage(ext.value) || isPreviewableVideo(ext.value);
@@ -209,12 +204,12 @@ const badge = computed(() => badgeForExtension(ext.value));
 <template>
   <span ref="iconRoot" class="block aspect-square">
     <DirectoryIcon v-if="props.item.kind === 'directory'" />
-    <PdfIcon v-else-if="props.item.kind === 'pdf'" />
     <div
       v-else-if="thumbnailUrl"
       class="h-full w-full bg-contain bg-center bg-no-repeat"
       :style="{ backgroundImage: `url('${thumbnailUrl}')` }"
     />
+    <PdfIcon v-else-if="ext === 'pdf'" />
     <ImageIcon v-else-if="isPreviewableImage(ext)" />
     <VideoIcon v-else-if="isPreviewableVideo(ext)" />
     <AudioIcon v-else-if="audioExts.has(ext)" />

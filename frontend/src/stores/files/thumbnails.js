@@ -101,7 +101,7 @@ export const createThumbnails = ({ findItemByKey, queue }) => {
     }
 
     const kind = (item.kind || '').toLowerCase();
-    if (kind === 'directory' || kind === 'pdf') {
+    if (kind === 'directory') {
       return null;
     }
 

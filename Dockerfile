@@ -122,6 +122,7 @@ RUN apk add --no-cache \
       gosu \
       ripgrep \
       poppler-utils \
+      python3 \
       openssh-client \
       bash \
       shadow \

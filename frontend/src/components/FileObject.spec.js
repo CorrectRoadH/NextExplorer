@@ -11,7 +11,7 @@ import { useQuickActionsStore } from '@/stores/quickActions';
  * to the extension, so typing replaces "rapport" and leaves ".docx" alone —
  * get that wrong and every rename silently drops or keeps the wrong part of the
  * name. The second is what a click means, which is not the same on a touch
- * screen as under a mouse: a tap opens, a click selects, and a long press that
+ * screen as under a mouse: a tap opens, a click opens, and a long press that
  * has just opened the menu must not also be treated as a tap.
  */
 
@@ -298,19 +298,22 @@ describe('a row being renamed', () => {
 describe('what a click means under a mouse', () => {
   const row = () => wrapper.find('.group\\/item > div');
 
-  it('selects the row, with whatever modifier was held', async () => {
+  it('selects the row with a modifier', async () => {
     mountRow();
 
-    await row().trigger('click');
+    await row().trigger('click', { ctrlKey: true });
 
     expect(selection.handleSelection).toHaveBeenCalledWith(FILE, expect.anything());
     expect(navigation.openItem).not.toHaveBeenCalled();
   });
 
-  it('opens it on a double click', async () => {
+  it('opens once even on a double click', async () => {
     mountRow();
 
+    row().element.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
+    row().element.dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true }));
     await row().trigger('dblclick');
+    expect(navigation.openItem).toHaveBeenCalledTimes(1);
 
     expect(navigation.openItem).toHaveBeenCalledWith(FILE);
   });
@@ -516,10 +519,10 @@ describe('a link out of the volume', () => {
     notifications.addNotification.mockClear();
   });
 
-  it('says what it is instead of opening, on a double click', async () => {
+  it('says what it is instead of opening, on a click', async () => {
     mountRow(LINK);
 
-    await wrapper.find('.group\\/item > div').trigger('dblclick');
+    await wrapper.find('.group\\/item > div').trigger('click');
 
     expect(navigation.openItem).not.toHaveBeenCalled();
     expect(notifications.addNotification).toHaveBeenCalledWith(
@@ -552,7 +555,7 @@ describe('a link out of the volume', () => {
   it('leaves an ordinary file opening as before', async () => {
     mountRow(FILE);
 
-    await wrapper.find('.group\\/item > div').trigger('dblclick');
+    await wrapper.find('.group\\/item > div').trigger('click');
 
     expect(navigation.openItem).toHaveBeenCalledWith(FILE);
     expect(notifications.addNotification).not.toHaveBeenCalled();

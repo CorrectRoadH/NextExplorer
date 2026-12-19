@@ -64,6 +64,13 @@ function registerCorePlugins(manager) {
     videoPreviewPlugin(),
     audioPreviewPlugin(),
     pdfPreviewPlugin(),
+    {
+      id: 'epub-cover',
+      label: 'EPUB',
+      priority: -1,
+      match: ({ extension }) => extension === 'epub',
+      component: () => import('./epub/EpubCover.vue'),
+    },
     markdownPreviewPlugin(),
     archivePreviewPlugin(),
   ];

@@ -4,12 +4,6 @@ import { mount, flushPromises } from '@vue/test-utils';
 /**
  * The icon on every row, and the thumbnail that replaces it.
  *
- * 117 statements at zero, rendered once per file in every listing — so this is
- * the most-executed component in the application and the least tested. The
- * icon choice is a chain of `v-else-if` where order is the whole meaning: a
- * directory before anything, a PDF before the thumbnail branch (PDF thumbnails
- * are deliberately not shown), and the thumbnail before the type icons.
- *
  * The half that goes wrong quietly is the requesting. A thumbnail is asked for
  * only when the row is near the viewport, only once per row, and a row whose
  * source is missing is flagged so the retry loop stops — twenty attempts with a
@@ -169,17 +163,14 @@ describe('the thumbnail, when there is one', () => {
     expect(wrapper.find('div[style]').attributes('style')).not.toContain('files.example.com');
   });
 
-  /**
-   * A directory always shows a folder, and a PDF always shows the PDF icon.
-   * Both branches sit above the thumbnail one on purpose.
-   */
-  it.each([
-    ['a directory', 'directory', 'DirectoryIcon'],
-    ['a PDF', 'pdf', 'PdfIcon'],
-  ])('is not shown for %s even when one exists', async (_label, kind, expected) => {
+  it.each(['pdf', 'epub'])('shows the cover for %s', async (kind) => {
     const wrapper = await render(withThumb({ kind }));
+    expect(wrapper.find('div[style]').exists()).toBe(true);
+  });
 
-    expect(iconName(wrapper)).toBe(expected);
+  it('keeps the folder icon for directories', async () => {
+    const wrapper = await render(withThumb({ kind: 'directory' }));
+    expect(iconName(wrapper)).toBe('DirectoryIcon');
   });
 
   it('is not shown when the caller switched thumbnails off for this list', async () => {

@@ -95,7 +95,7 @@ const downloadCurrentFolder = () => {
   <div
     class="sticky top-0 z-40 border-b border-zinc-200 bg-white px-2 py-2 sm:px-5 sm:py-3 dark:border-white/10 dark:bg-[#1c1d21]"
   >
-    <div class="flex flex-wrap items-center shrink-0">
+    <div class="flex max-sm:flex-wrap items-center shrink-0">
       <button
         type="button"
         class="-ml-1 sm:mr-1.5 rounded-md p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 lg:hidden"
@@ -108,7 +108,7 @@ const downloadCurrentFolder = () => {
       <CreateNew v-if="canCreate" class="sm:mr-3" />
 
       <div
-        class="flex min-w-0 items-center max-sm:order-2 max-sm:basis-full max-sm:bg-zinc-100 max-sm:dark:bg-zinc-800 max-sm:p-1 max-sm:my-1 max-sm:rounded-xl"
+        class="flex min-w-0 sm:flex-1 items-center max-sm:order-2 max-sm:basis-full max-sm:bg-zinc-100 max-sm:dark:bg-zinc-800 max-sm:p-1 max-sm:my-1 max-sm:rounded-xl"
       >
         <button
           v-if="!isVolumesView"
@@ -132,11 +132,11 @@ const downloadCurrentFolder = () => {
         </button>
         <NavButtons />
         <div
-          class="group/crumb flex min-w-0 items-center mr-auto"
+          class="group/crumb flex min-w-0 items-center overflow-hidden mr-auto"
           @mouseenter="crumbHover = true"
           @mouseleave="crumbHover = false"
         >
-          <BreadCrumb class="ml-2 text-sm font-semibold" />
+          <BreadCrumb class="ml-2 min-w-0 text-sm font-semibold" />
           <InlineQuickActions v-if="!isVolumesView" folder :active="crumbHover" class="ml-1" />
         </div>
         <button

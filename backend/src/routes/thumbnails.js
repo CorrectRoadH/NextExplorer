@@ -24,6 +24,8 @@ const isThumbnailable = (extension = '') => {
   }
   const ext = extension.toLowerCase();
   return (
+    ext === 'epub' ||
+    ext === 'pdf' ||
     extensions.images.includes(ext) ||
     (extensions.rawImages || []).includes(ext) ||
     extensions.videos.includes(ext)
@@ -75,10 +77,6 @@ router.get(
     }
 
     const extension = path.extname(relativePath).slice(1).toLowerCase();
-    if (extension === 'pdf') {
-      throw new ValidationError('Thumbnails are not available for PDF files.');
-    }
-
     if (!isThumbnailable(extension)) {
       throw new ValidationError('Thumbnails are not available for this file type.');
     }

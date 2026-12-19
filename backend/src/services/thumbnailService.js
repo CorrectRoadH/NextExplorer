@@ -57,7 +57,7 @@ if (ffprobeRequired && !ffmpegRunner.hasFfprobe()) {
 const isImage = (ext) => extensions.images.includes(ext);
 const isRawImage = (ext) => (extensions.rawImages || []).includes(ext);
 const isVideo = (ext) => extensions.videos.includes(ext);
-const isPdf = (ext) => ext === 'pdf';
+const execFile = require('node:util').promisify(require('node:child_process').execFile);
 const isHeic = (ext) => ext === 'heic';
 
 const inflight = new Map();
@@ -882,7 +882,19 @@ const makeHeicThumb = async (srcPath, destPath) => {
 const generateThumbnail = async (filePath, thumbPath, { priority = 0 } = {}) => {
   const extension = path.extname(filePath).toLowerCase().slice(1);
 
-  if (isPdf(extension)) {
+  if (extension === 'epub' || extension === 'pdf') {
+    const { size } = await getThumbOptions();
+    const [command, args] =
+      extension === 'epub'
+        ? ['python3', ['-I', path.join(__dirname, 'epubCover.py'), filePath]]
+        : ['pdftoppm', ['-singlefile', '-scale-to', String(size), '-png', filePath]];
+    const { stdout } = await execFile(command, args, {
+      encoding: 'buffer',
+      timeout: 10000,
+      killSignal: 'SIGKILL',
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    await makeImageThumb(stdout, thumbPath);
     return;
   }
 
@@ -1150,11 +1162,6 @@ const getThumbnailPathIfExists = async (filePath, stats = null) => {
     return '';
   }
 
-  const extension = path.extname(filePath).toLowerCase().slice(1);
-  if (isPdf(extension)) {
-    return '';
-  }
-
   const { thumbFile, thumbPath } = await buildThumbnailPaths(filePath);
 
   try {
@@ -1172,11 +1179,6 @@ const getThumbnail = async (filePath, { priority = 0 } = {}) => {
     return '';
   }
   thumbnailStats.requests += 1;
-
-  const extension = path.extname(filePath).toLowerCase().slice(1);
-  if (isPdf(extension)) {
-    return '';
-  }
 
   const sourceStats = await fsPromises.stat(filePath);
   const { thumbFile, thumbPath } = await buildThumbnailPaths(filePath);
@@ -1270,11 +1272,6 @@ const getThumbnail = async (filePath, { priority = 0 } = {}) => {
 
 const queueThumbnailGeneration = async (filePath, { priority = 0, onlyWhenIdle = false } = {}) => {
   if (!THUMBNAILS_ENABLED || !filePath || isThumbnailCachePath(filePath)) {
-    return { thumbnail: '', pending: false, queued: false };
-  }
-
-  const extension = path.extname(filePath).toLowerCase().slice(1);
-  if (isPdf(extension)) {
     return { thumbnail: '', pending: false, queued: false };
   }
 

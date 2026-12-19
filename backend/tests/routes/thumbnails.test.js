@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import express from 'express';
 import request from 'supertest';
 import sharp from 'sharp';
+import AdmZip from 'adm-zip';
 import { setupTestEnv } from '../helpers/env-test-utils.js';
 
 /**
@@ -79,9 +80,34 @@ describe('what may have a thumbnail', () => {
    * The static handler that serves the file sits outside the auth middleware,
    * so a thumbnail URL with no token is a file anyone can fetch.
    */
-  it('carries a token on the URL it hands back', async () => {
+  it.each(['png', 'epub', 'pdf'])('returns a signed thumbnail for %s', async (ext) => {
     const volume = await seed();
-    await writeImage(volume, 'Photos/two.png');
+    const image = await writeImage(volume, 'Photos/two.png');
+    if (ext === 'epub') {
+      const zip = new AdmZip();
+      zip.addFile(
+        'META-INF/container.xml',
+        Buffer.from('<container><rootfile full-path="OPS/book.opf"/></container>')
+      );
+      zip.addFile(
+        'OPS/book.opf',
+        Buffer.from(
+          '<package><manifest><item properties="cover-image" media-type="image/png" href="art/title%20page.png"/></manifest></package>'
+        )
+      );
+      zip.addFile('OPS/art/title page.png', await fs.readFile(image));
+      zip.writeZip(path.join(volume, 'Photos/two.epub'));
+    } else if (ext === 'pdf') {
+      await fs.writeFile(
+        path.join(volume, 'Photos/two.pdf'),
+        `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 150] /Resources << >> >> endobj
+trailer << /Root 1 0 R /Size 4 >>
+%%EOF`
+      );
+    }
     const app = buildApp();
 
     // Generation is queued, so the first answer is usually 202 with nothing to
@@ -89,7 +115,7 @@ describe('what may have a thumbnail', () => {
     // thumbnail in it cannot show whether the token would have been on one.
     let thumbnail = '';
     for (let attempt = 0; attempt < 40 && !thumbnail; attempt += 1) {
-      const response = await request(app).get('/api/thumbnails/Photos/two.png');
+      const response = await request(app).get(`/api/thumbnails/Photos/two.${ext}`);
       thumbnail = response.body.thumbnail || '';
       if (!thumbnail) await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -98,7 +124,7 @@ describe('what may have a thumbnail', () => {
     expect(thumbnail).toMatch(/[?&]t=/);
   });
 
-  it.each([['pdf'], ['txt'], ['zip']])('refuses a .%s', async (extension) => {
+  it.each([['txt'], ['zip']])('refuses a .%s', async (extension) => {
     const volume = await seed();
     await fs.writeFile(path.join(volume, `file.${extension}`), 'content');
 

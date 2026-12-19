@@ -14,7 +14,8 @@ const previewable = new Set([
   ...extensions.images,
   ...(extensions.rawImages || []),
   ...extensions.videos,
-  ...(extensions.documents || []),
+  'epub',
+  'pdf',
 ]);
 
 const toKind = (stats, name) => {
@@ -179,7 +180,7 @@ const listDirectoryItems = async ({
       if (activity?.active) item.onlyofficeActivity = activity;
     }
 
-    if (thumbsEnabled && stats.isFile() && kind !== 'pdf' && previewable.has(kind.toLowerCase())) {
+    if (thumbsEnabled && stats.isFile() && previewable.has(kind.toLowerCase())) {
       item.supportsThumbnail = true;
     }
 
