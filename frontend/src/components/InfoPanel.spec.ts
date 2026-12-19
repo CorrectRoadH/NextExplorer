@@ -162,14 +162,41 @@ describe('the size it shows', () => {
   });
 });
 
-describe('the size in the folder section', () => {
+describe('the single folder size', () => {
+  it('renders one size and marks partial scans as lower bounds', async () => {
+    api.fetchMetadata.mockResolvedValue({ directory: { totalSize: 1024, truncated: true } });
+    const view = await openOn(FOLDER);
+    expect(view.sizeLabel).toBe('≥ 1 KB');
+    expect(document.body.textContent.match(/common\.size/g)).toHaveLength(1);
+    expect(document.body.textContent).not.toContain('info.folderSize');
+    expect(document.body.textContent).toContain('info.itemsCount');
+  });
+
+  it('ignores a late result for the previous folder', async () => {
+    let finish;
+    api.fetchMetadata
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      )
+      .mockResolvedValueOnce({ directory: { totalSize: 2048 } });
+    const view = await openOn(FOLDER);
+    expect(api.fetchMetadata).toHaveBeenCalledTimes(1);
+    Object.assign(panel.store, { item: { ...FOLDER, name: 'New' }, relativePath: 'Docs/New' });
+    await flushPromises();
+    finish({ directory: { totalSize: 1024 } });
+    await flushPromises();
+    expect(view.sizeLabel).toBe('2 KB');
+  });
+
   it('prefers what the index measured over what the listing counted', async () => {
     folderSize.sizeFor.mockReturnValue({ sizeBytes: 5_000_000 });
     api.fetchMetadata.mockResolvedValue({ directory: { totalSize: 9 } });
 
     const view = await openOn(FOLDER);
 
-    expect(view.directorySizeLabel).toBe('4.77 MB');
+    expect(view.sizeLabel).toBe('4.77 MB');
   });
 
   it('falls back to what the listing counted where the index knows nothing', async () => {
@@ -178,7 +205,7 @@ describe('the size in the folder section', () => {
 
     const view = await openOn(FOLDER);
 
-    expect(view.directorySizeLabel).toBe('1 KB');
+    expect(view.sizeLabel).toBe('1 KB');
   });
 
   it('says the folder was left out, whatever the listing counted', async () => {
@@ -187,13 +214,13 @@ describe('the size in the folder section', () => {
 
     const view = await openOn(FOLDER);
 
-    expect(view.directorySizeLabel).toBe('info.folderSizeExcluded');
+    expect(view.sizeLabel).toBe('info.folderSizeExcluded');
   });
 
   it('is a dash when neither knows', async () => {
     const view = await openOn(FOLDER);
 
-    expect(view.directorySizeLabel).toBe('—');
+    expect(view.sizeLabel).toBe('—');
   });
 });
 

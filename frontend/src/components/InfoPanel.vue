@@ -28,24 +28,17 @@ const title = computed(() => item.value?.name || t('common.details'));
 const kindLabel = computed(() => (item.value ? getKindLabel(item.value) : ''));
 const indexedFolderSize = computed(() => folderSizeStore.sizeFor(relativePath.value));
 
-const directorySizeLabel = computed(() => {
-  if (indexedFolderSize.value?.excluded) return t('info.folderSizeExcluded');
-  const indexedSize = indexedFolderSize.value?.sizeBytes;
-  if (Number.isFinite(indexedSize)) return formatBytes(indexedSize);
-  const metadataSize = details.value?.directory?.totalSize;
-  return Number.isFinite(metadataSize) ? formatBytes(metadataSize) : '—';
-});
-
 const sizeLabel = computed(() => {
   const it = item.value;
   if (!it) return '';
-  if (it.kind === 'directory') {
-    if (indexedFolderSize.value?.excluded) return t('info.folderSizeExcluded');
-    const size = indexedFolderSize.value?.sizeBytes;
-    return Number.isFinite(size) ? formatBytes(size) : '—';
-  }
-  if (typeof it.size === 'number') return formatBytes(it.size);
-  return '';
+  if (it.kind !== 'directory') return Number.isFinite(it.size) ? formatBytes(it.size) : '';
+  const indexed = indexedFolderSize.value;
+  if (indexed?.excluded) return t('info.folderSizeExcluded');
+  if (Number.isFinite(indexed?.sizeBytes)) return formatBytes(indexed.sizeBytes);
+  const directory = details.value?.directory;
+  if (!Number.isFinite(directory?.totalSize))
+    return loading.value ? t('common.loadingEllipsis') : '—';
+  return (directory.truncated ? '≥ ' : '') + formatBytes(directory.totalSize);
 });
 
 const modifiedLabel = computed(() => {
@@ -87,7 +80,9 @@ const canRefreshDirectorySize = computed(
   () => item.value?.kind === 'directory' && featuresStore.folderSizeEnabled
 );
 
+let selectionVersion = 0;
 const refreshDirectorySize = async () => {
+  const version = selectionVersion;
   if (!canRefreshDirectorySize.value || !relativePath.value || refreshingFolderSize.value) return;
 
   refreshingFolderSize.value = true;
@@ -95,13 +90,15 @@ const refreshDirectorySize = async () => {
   try {
     await folderSizeStore.refreshFolder(relativePath.value);
   } catch (error) {
-    folderSizeRefreshError.value = error?.message || t('errors.loadMetadata');
+    if (version === selectionVersion)
+      folderSizeRefreshError.value = error?.message || t('errors.loadMetadata');
   } finally {
-    refreshingFolderSize.value = false;
+    if (version === selectionVersion) refreshingFolderSize.value = false;
   }
 };
 
 const loadDetails = async () => {
+  const version = selectionVersion;
   if (!isOpen.value || !relativePath.value) {
     details.value = null;
     return;
@@ -109,15 +106,17 @@ const loadDetails = async () => {
   loading.value = true;
   errorMsg.value = '';
   try {
-    details.value = await fetchMetadata(relativePath.value);
+    const result = await fetchMetadata(relativePath.value);
+    if (version === selectionVersion) details.value = result;
   } catch (e) {
-    errorMsg.value = e?.message || t('errors.loadMetadata');
+    if (version === selectionVersion) errorMsg.value = e?.message || t('errors.loadMetadata');
   } finally {
-    loading.value = false;
+    if (version === selectionVersion) loading.value = false;
   }
 };
 
 const loadPermissions = async () => {
+  const version = selectionVersion;
   if (!isOpen.value || !relativePath.value) {
     permissions.value = null;
     return;
@@ -125,11 +124,13 @@ const loadPermissions = async () => {
   permissionsLoading.value = true;
   permissionsError.value = '';
   try {
-    permissions.value = await fetchPermissions(relativePath.value);
+    const result = await fetchPermissions(relativePath.value);
+    if (version === selectionVersion) permissions.value = result;
   } catch (e) {
-    permissionsError.value = e?.message || 'Failed to load permissions';
+    if (version === selectionVersion)
+      permissionsError.value = e?.message || 'Failed to load permissions';
   } finally {
-    permissionsLoading.value = false;
+    if (version === selectionVersion) permissionsLoading.value = false;
   }
 };
 
@@ -196,20 +197,22 @@ onMounted(() => {
   };
 });
 
-watch(isOpen, (open) => {
-  document.body.classList.toggle('overflow-hidden', open);
-  if (open) {
-    loadDetails();
-    loadPermissions();
-  }
-});
-
-watch(relativePath, () => {
-  if (isOpen.value) {
-    loadDetails();
-    loadPermissions();
-  }
-});
+watch(
+  [isOpen, relativePath],
+  ([open]) => {
+    selectionVersion++;
+    document.body.classList.toggle('overflow-hidden', open);
+    details.value = null;
+    permissions.value = null;
+    folderSizeRefreshError.value = '';
+    refreshingFolderSize.value = false;
+    if (open) {
+      loadDetails();
+      loadPermissions();
+    }
+  },
+  { immediate: true }
+);
 
 const cleanup = ref(() => {});
 const close = () => store.close();
@@ -229,7 +232,7 @@ onBeforeUnmount(() => {
 
     <!-- Panel -->
     <div
-      class="fixed inset-y-0 right-0 z-1500 w-[380px] sm:w-[420px] transform transition-transform duration-200 ease-out"
+      class="fixed inset-y-0 right-0 z-1500 w-[380px] max-w-full sm:w-[420px] transform transition-transform duration-200 ease-out"
       :class="isOpen ? 'translate-x-0' : 'translate-x-full'"
       :aria-label="t('info.aria')"
     >
@@ -273,67 +276,46 @@ onBeforeUnmount(() => {
               class="rounded-xl border bg-neutral-50 p-3 dark:border-white/10 dark:bg-zinc-800/60"
             >
               <div class="h-48 w-full overflow-hidden rounded-lg bg-neutral-100 dark:bg-zinc-800">
-                <FileIcon v-if="item" :item="item" class="h-full w-full" />
+                <FileIcon v-if="item" :item="item" class="h-full w-full [&>svg]:size-full" />
               </div>
             </div>
           </div>
 
           <!-- Details list -->
           <div class="space-y-4">
-            <div>
-              <p
-                class="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400"
-              >
-                {{ t('info.fileName') }}
-              </p>
-              <p class="truncate text-neutral-900 dark:text-neutral-100">
-                {{ item?.name }}
-              </p>
-            </div>
-
-            <div>
-              <p
-                class="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400"
-              >
-                {{ t('common.type') }}
-              </p>
-              <p class="text-neutral-900 dark:text-neutral-100">
-                {{ kindLabel }}
-              </p>
-            </div>
-
-            <div>
-              <p
-                class="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400"
-              >
-                {{ t('common.size') }}
-              </p>
-              <p class="text-neutral-900 dark:text-neutral-100">
-                {{ sizeLabel }}
-              </p>
-            </div>
-
-            <div>
-              <p
-                class="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400"
-              >
-                {{ t('common.modified') }}
-              </p>
-              <p class="text-neutral-900 dark:text-neutral-100">
-                {{ modifiedLabel }}
-              </p>
-            </div>
-
-            <div v-if="locationLabel">
-              <p
-                class="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400"
-              >
-                {{ t('common.location') }}
-              </p>
-              <p class="break-all text-neutral-900 dark:text-neutral-100">
-                {{ locationLabel }}
-              </p>
-            </div>
+            <dl
+              class="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm text-neutral-900 dark:text-neutral-100 [&>dt]:text-neutral-500 dark:[&>dt]:text-neutral-400 [&>dd]:break-words"
+            >
+              <dt>{{ t('info.fileName') }}</dt>
+              <dd class="wrap-anywhere">{{ item?.name }}</dd>
+              <dt>{{ t('common.type') }}</dt>
+              <dd>{{ kindLabel }}</dd>
+              <template v-if="sizeLabel">
+                <dt>{{ t('common.size') }}</dt>
+                <dd class="tabular-nums">{{ sizeLabel }}</dd>
+              </template>
+              <template v-if="modifiedLabel">
+                <dt>{{ t('common.modified') }}</dt>
+                <dd class="tabular-nums">{{ modifiedLabel }}</dd>
+              </template>
+              <template v-if="locationLabel">
+                <dt>{{ t('common.location') }}</dt>
+                <dd class="wrap-anywhere">{{ locationLabel }}</dd>
+              </template>
+            </dl>
+            <p v-if="details?.directory" class="text-sm text-neutral-600 dark:text-neutral-300">
+              {{
+                t('info.itemsCount', {
+                  files:
+                    (details.directory.truncated ? '≥ ' : '') + (details.directory.fileCount ?? 0),
+                  folders:
+                    (details.directory.truncated ? '≥ ' : '') + (details.directory.dirCount ?? 0),
+                })
+              }}
+            </p>
+            <p v-if="folderSizeRefreshError" class="text-sm text-red-600 dark:text-red-400">
+              {{ folderSizeRefreshError }}
+            </p>
 
             <button
               v-if="canShowVersions"
@@ -344,36 +326,6 @@ onBeforeUnmount(() => {
             >
               {{ t('info.versions') }}
             </button>
-
-            <!-- Folder specific metadata -->
-            <div
-              v-if="details?.directory"
-              class="pt-2 border-t border-neutral-200 dark:border-white/5"
-            >
-              <p
-                class="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400 mb-1"
-              >
-                {{ t('common.folder') }}
-              </p>
-              <p class="text-neutral-900 dark:text-neutral-100">
-                {{
-                  t('info.folderSize', {
-                    size: directorySizeLabel,
-                  })
-                }}
-              </p>
-              <p class="text-neutral-900 dark:text-neutral-100">
-                {{
-                  t('info.itemsCount', {
-                    files: details.directory.fileCount || 0,
-                    folders: details.directory.dirCount || 0,
-                  })
-                }}
-              </p>
-              <p v-if="folderSizeRefreshError" class="mt-2 text-sm text-red-600 dark:text-red-400">
-                {{ folderSizeRefreshError }}
-              </p>
-            </div>
 
             <!-- Image specific metadata -->
             <div

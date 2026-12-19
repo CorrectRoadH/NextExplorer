@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import SidebarSectionHeading from './SidebarSectionHeading.vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import * as OutlineIcons from '@heroicons/vue/24/outline';
 import { ExclamationTriangleIcon } from '@heroicons/vue/24/outline';
@@ -13,13 +14,7 @@ import { useFavoriteEditor } from '@/composables/useFavoriteEditor';
 import { resolveFavoriteIcon } from '@/utils/favoriteIcons';
 import { useFileDragDrop } from '@/composables/useFileDragDrop';
 
-const {
-  ChevronDownIcon,
-  StarIcon: StarIconOutline,
-  PencilSquareIcon,
-  XMarkIcon,
-  Bars3Icon,
-} = OutlineIcons;
+const { StarIcon: StarIconOutline, PencilSquareIcon, XMarkIcon, Bars3Icon } = OutlineIcons;
 
 const rootEl = ref(null);
 const open = ref(true);
@@ -77,7 +72,12 @@ const favoriteDropTarget = (favorite: { path?: string } = {}) => {
 const isFavoriteDragTarget = (favorite) => isDragTarget(favoriteDropTarget(favorite));
 const isFavoriteCopyTarget = (favorite) => isCopyDragTarget(favoriteDropTarget(favorite));
 
+watch([open, () => favorites.value.length], ([expanded, count]) => {
+  if (!expanded || !count) isEditMode.value = false;
+});
+
 const toggleEditMode = () => {
+  open.value = true;
   if (!favorites.value.length) return;
   isEditMode.value = !isEditMode.value;
 };
@@ -132,32 +132,17 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootEl">
-    <h4
-      class="group flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400"
-    >
-      {{ t('titles.favorites') }}
-      <div class="flex items-center gap-1">
-        <button
-          type="button"
-          class="hidden group-hover:flex items-center justify-center rounded-full border border-zinc-400 dark:border-zinc-500 px-3 text-xs text-neutral-500 dark:text-neutral-400"
-          @click.stop="toggleEditMode"
-          :disabled="!favorites.length"
-        >
-          {{ t('common.edit') }}
-        </button>
-        <button
-          :aria-label="t('common.toggleSection')"
-          @click="open = !open"
-          class="hidden group-hover:block active:text-black dark:active:text-white text-neutral-500"
-          type="button"
-        >
-          <ChevronDownIcon
-            class="h-4 transition-transform duration-300 ease-in-out"
-            :class="{ 'rotate-0': open, '-rotate-90': !open }"
-          />
-        </button>
-      </div>
-    </h4>
+    <SidebarSectionHeading v-model="open" :title="t('titles.favorites')" :show-actions="isEditMode">
+      <button
+        v-if="favorites.length"
+        type="button"
+        :aria-pressed="isEditMode"
+        class="h-5 rounded-full border border-zinc-400 px-3 text-xs hover:bg-zinc-500/10 focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-zinc-500"
+        @click.stop="toggleEditMode"
+      >
+        {{ t(isEditMode ? 'common.done' : 'common.edit') }}
+      </button>
+    </SidebarSectionHeading>
     <div class="overflow-hidden">
       <transition
         enter-active-class="transition-all duration-500"

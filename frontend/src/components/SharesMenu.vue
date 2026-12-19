@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import SidebarSectionHeading from './SidebarSectionHeading.vue';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { ChevronDownIcon, ShareIcon } from '@heroicons/vue/24/outline';
+import { ShareIcon } from '@heroicons/vue/24/outline';
 
 const { t } = useI18n();
 const open = ref(true);
@@ -23,22 +24,7 @@ const handleOpenSharedByMe = () => {
 
 <template>
   <div>
-    <h4
-      class="group flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400"
-    >
-      {{ t('common.shares') }}
-      <button
-        :aria-label="t('common.toggleSection')"
-        @click="open = !open"
-        class="hidden group-hover:block active:text-black dark:active:text-white text-neutral-500"
-        type="button"
-      >
-        <ChevronDownIcon
-          class="h-4 transition-transform duration-300 ease-in-out"
-          :class="{ 'rotate-0': open, '-rotate-90': !open }"
-        />
-      </button>
-    </h4>
+    <SidebarSectionHeading v-model="open" :title="t('common.shares')" />
     <div class="overflow-hidden">
       <transition
         enter-active-class="transition-all duration-500"

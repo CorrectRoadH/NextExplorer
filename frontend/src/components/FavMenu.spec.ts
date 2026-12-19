@@ -68,7 +68,7 @@ const mountMenu = async (list) => {
   return wrapper;
 };
 
-const editModeButton = () => wrapper.find('h4 button');
+const editModeButton = () => wrapper.find('h4 button[aria-pressed]');
 const favourite = (label) =>
   wrapper.findAll('button').find((button) => button.text().trim() === label);
 const names = () =>
@@ -125,7 +125,7 @@ describe('with no favourites', () => {
 
     expect(wrapper.text()).toContain('favorites.emptyTitle');
     expect(names()).toEqual([]);
-    expect(editModeButton().attributes('disabled')).toBeDefined();
+    expect(editModeButton().exists()).toBe(false);
     expect(editButtons()).toHaveLength(0);
     expect(removeButtons()).toHaveLength(0);
   });
@@ -165,6 +165,18 @@ describe('the list', () => {
 });
 
 describe('edit mode', () => {
+  it('shows Done while editing and exits edit mode on collapse', async () => {
+    await mountMenu([PROJECTS]);
+    const toggle = wrapper.get('h4 button[aria-expanded]');
+    await enterEditMode();
+    expect(editModeButton().text()).toBe('common.done');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(editModeButton().attributes('aria-pressed')).toBe('false');
+    await enterEditMode();
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+  });
+
   it('offers no edit or remove until it is switched on', async () => {
     await mountMenu([PROJECTS, PHOTOS]);
     expect(editButtons()).toHaveLength(0);
