@@ -14,9 +14,14 @@ export type Action = {
     body: Record<string, unknown>;
   }): Promise<unknown>;
   background?(input: string, sizes: number[]): boolean;
-  matches?(context: { paths: string[] }): Promise<boolean>;
+  matches?(context: {
+    paths: string[];
+    sizes: readonly number[];
+    signal: AbortSignal;
+  }): Promise<boolean>;
   run(context: {
     paths: string[];
+    sizes: readonly number[];
     userId: string;
     input: string;
     signal: AbortSignal;
