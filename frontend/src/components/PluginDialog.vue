@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { requestJson } from '@/api/http';
 import ModalDialog from './ModalDialog.vue';
@@ -10,6 +10,9 @@ const action = ref<{ id: string; label: string; paths: string[] } | null>(null);
 const answer = ref('');
 const result = ref<Result | null>(null);
 let generation = 0;
+const field = ref<HTMLInputElement | HTMLSelectElement | null>(null);
+const dismiss = ref<HTMLButtonElement | null>(null);
+watch(result, () => (field.value ?? dismiss.value)?.focus(), { flush: 'post' });
 function close() {
   generation++;
   answer.value = '';
@@ -42,12 +45,14 @@ defineExpose({ open });
       <p
         class="max-h-[45vh] overflow-auto whitespace-pre-wrap break-all text-sm"
         id="plugin-message"
+        aria-live="polite"
       >
         {{ result?.text ?? t('common.loadingEllipsis') }}
       </p>
       <input
         v-if="result?.password"
         v-model="answer"
+        ref="field"
         type="password"
         required
         autocomplete="off"
@@ -57,6 +62,7 @@ defineExpose({ open });
       <select
         v-else-if="result?.choices?.length"
         v-model="answer"
+        ref="field"
         required
         aria-labelledby="plugin-message"
         class="mt-4 w-full rounded border p-2 dark:bg-zinc-800"
@@ -67,7 +73,7 @@ defineExpose({ open });
         </option>
       </select>
       <div class="mt-6 flex justify-end gap-3">
-        <button type="button" class="rounded border px-4 py-2" @click="close">
+        <button ref="dismiss" type="button" class="rounded border px-4 py-2" @click="close">
           {{ t('common.close') }}
         </button>
         <button
