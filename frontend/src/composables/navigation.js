@@ -16,9 +16,11 @@ export function useNavigation() {
   const previewManager = usePreviewManager();
   const appSettings = useAppSettings();
 
-  const navigate = withViewTransition((to) => router.push(to));
-  const goPrev = withViewTransition(() => router.back());
-  const goNext = withViewTransition(() => router.forward());
+  // Keep the persistent toolbar out of page snapshots during folder navigation.
+  const navigate = (to) => router.push(to);
+  const openEditor = withViewTransition(navigate);
+  const goPrev = () => router.back();
+  const goNext = () => router.forward();
 
   const openItem = (item) => {
     if (!item) return;
@@ -98,7 +100,7 @@ export function useNavigation() {
     if (editable) {
       // Encode each segment for editor path
       const encodedPath = fullPath.split('/').map(encodeURIComponent).join('/');
-      navigate({ path: `/editor/${encodedPath}` });
+      openEditor({ path: `/editor/${encodedPath}` });
     }
   };
 

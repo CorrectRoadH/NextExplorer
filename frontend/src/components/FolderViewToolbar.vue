@@ -93,9 +93,9 @@ const downloadCurrentFolder = () => {
 
 <template>
   <div
-    class="sticky top-0 z-40 border-b border-zinc-200 bg-white px-2 py-2 sm:px-5 sm:py-3 dark:border-white/10 dark:bg-[#1c1d21]"
+    class="sticky top-0 z-40 shrink-0 border-b border-zinc-200 bg-white px-2 py-1 sm:px-5 dark:border-white/10 dark:bg-[#1c1d21]"
   >
-    <div class="flex max-sm:flex-wrap items-center shrink-0">
+    <div class="flex min-h-9 max-sm:flex-wrap items-center">
       <button
         type="button"
         class="-ml-1 sm:mr-1.5 rounded-md p-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-700 lg:hidden"
