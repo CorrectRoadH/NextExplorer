@@ -1,5 +1,5 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
-import { getDroppedFiles } from '@uppy/utils';
+import { getDroppedFiles } from '@uppy/core/utils';
 import { useFileStore } from '@/stores/fileStore';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useAppSettings } from '@/stores/appSettings';

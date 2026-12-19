@@ -309,7 +309,7 @@ describe('a callback that does not belong to a sign-in this browser started', ()
 
     const response = await callback(browser, { code, state: 'forged' });
 
-    expect(errorShownAtLogin(response)).toMatch(/state mismatch/);
+    expect(errorShownAtLogin(response)).toBe('invalid response encountered');
     expect(provider.tokenRequests).toBe(0);
     expect((await browser.get('/whoami')).body.signedIn).toBe(false);
   });
@@ -325,7 +325,7 @@ describe('a callback that does not belong to a sign-in this browser started', ()
       error_description: 'The person declined',
     });
 
-    expect(errorShownAtLogin(response)).toMatch(/access_denied/);
+    expect(errorShownAtLogin(response)).toBe('authorization response from the server is an error');
     expect(provider.tokenRequests).toBe(0);
     expect((await browser.get('/whoami')).body.signedIn).toBe(false);
   });
@@ -337,9 +337,7 @@ describe('a callback that does not belong to a sign-in this browser started', ()
 
     const response = await callback(browser, { state });
 
-    // Without a code the library reads the response as one that should have
-    // carried the id token itself, and refuses it for lacking one.
-    expect(errorShownAtLogin(response)).toMatch(/id_token not present|code/);
+    expect(errorShownAtLogin(response)).toBe('invalid response encountered');
     expect(provider.tokenRequests).toBe(0);
     expect((await browser.get('/whoami')).body.signedIn).toBe(false);
   });

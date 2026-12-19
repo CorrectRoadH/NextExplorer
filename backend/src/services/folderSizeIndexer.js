@@ -22,7 +22,7 @@
 const fs = require('fs/promises');
 const fsSync = require('fs');
 const path = require('path');
-const pLimit = require('p-limit');
+const pLimit = require('p-limit').default;
 
 const config = require('../config/index');
 const folderSizeIndex = require('./folderSizeIndex');

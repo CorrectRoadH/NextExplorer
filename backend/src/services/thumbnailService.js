@@ -143,13 +143,11 @@ const thumbnailStats = {
 const thumbnailQueue = new PQueue({
   concurrency: 10, // Default: 10 concurrent thumbnail generations (updated from settings)
   timeout: 30000, // 30 second timeout per thumbnail
-  throwOnTimeout: false,
 });
 
 const videoThumbnailQueue = new PQueue({
   concurrency: THUMBNAIL_VIDEO_CONCURRENCY,
   timeout: 30000,
-  throwOnTimeout: false,
 });
 // Removing an obsolete cache entry is never worth delaying a file operation.
 // Keep it small and serial so a large deletion cannot turn cache housekeeping
@@ -879,6 +877,12 @@ const makeHeicThumb = async (srcPath, destPath) => {
   });
 };
 
+// p-queue 10 rejects on timeout. The underlying writer still owns the file
+// until its finally block runs, so a released slot is not a failed thumbnail.
+const ignoreQueueTimeout = (error) => {
+  if (error?.name !== 'TimeoutError') throw error;
+};
+
 const generateThumbnail = async (filePath, thumbPath, { priority = 0 } = {}) => {
   const extension = path.extname(filePath).toLowerCase().slice(1);
 
@@ -919,13 +923,15 @@ const generateThumbnail = async (filePath, thumbPath, { priority = 0 } = {}) => 
     // ended there found no thumbnail yet, called it missing, and let the next
     // request start a second ffmpeg on the same file beside the first.
     let making = null;
-    await videoThumbnailQueue.add(
-      () => {
-        making = makeVideoThumb(filePath, thumbPath);
-        return making;
-      },
-      { priority }
-    );
+    await videoThumbnailQueue
+      .add(
+        () => {
+          making = makeVideoThumb(filePath, thumbPath);
+          return making;
+        },
+        { priority }
+      )
+      .catch(ignoreQueueTimeout);
     await making;
     return;
   }
@@ -1259,6 +1265,7 @@ const getThumbnail = async (filePath, { priority = 0 } = {}) => {
         },
         { priority }
       )
+      .catch(ignoreQueueTimeout)
       .finally(() => {
         // A job that never ran has nothing of its own to release it.
         if (!started) release();

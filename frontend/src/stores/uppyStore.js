@@ -9,8 +9,7 @@ import { defineStore } from 'pinia';
 // so we implement Uppy-style subscriptions ourselves.
 const listeners = new Set();
 
-export const useUppyStore = defineStore({
-  id: 'uppyStore',
+export const useUppyStore = defineStore('uppyStore', {
   state: () => ({
     uppy: null,
     state: {},

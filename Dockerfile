@@ -160,6 +160,7 @@ ENV REPO_URL=${REPO_URL}
 RUN --mount=from=backend_deps,source=/app,target=/deps \
     set -eu; \
     cp -a /deps/node_modules ./node_modules; \
+    if [ -d /deps/backend/node_modules ]; then mkdir -p src; cp -a /deps/backend/node_modules src/node_modules; fi; \
     cp /deps/package.json ./; \
     if [ "$INCLUDE_RAW" != "true" ]; then \
       rm -rf node_modules/exiftool-vendored node_modules/exiftool-vendored.pl; \
