@@ -10,6 +10,8 @@
 
 [CorrectRoadH/NextExplorer](https://github.com/CorrectRoadH/NextExplorer) is an independently maintained fork of [nxzai/NextExplorer](https://github.com/nxzai/NextExplorer). Development, pull requests, and container builds for this edition happen here.
 
+[Documentation](https://correctroadh.github.io/NextExplorer/) · [Deployment](https://correctroadh.github.io/NextExplorer/installation/deployment.html) · [Plugin sources](https://correctroadh.github.io/NextExplorer/experience/plugin-sources.html)
+
 ## What you can do
 
 - **Browse files** in grid, list, column, or photo view. Click once to open an item. Hover over a tile and click its checkbox to select several items.

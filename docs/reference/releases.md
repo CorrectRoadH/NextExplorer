@@ -1,6 +1,6 @@
 # Changelog
 
-Release notes for nextExplorer. GitHub remains the source of truth: https://github.com/nxzai/NextExplorer/releases
+See [current changes](https://github.com/CorrectRoadH/NextExplorer/commits/main/) and [published images](https://github.com/CorrectRoadH/NextExplorer/pkgs/container/nextexplorer) for this edition. Earlier upstream releases are archived below.
 
 Releases are listed newest to oldest.
 

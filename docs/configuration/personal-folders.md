@@ -119,7 +119,7 @@ To enable personal folders in a production deploy (see the full example in [Depl
 ```yaml
 services:
   nextexplorer:
-    image: ghcr.io/cerede2000/explorer:latest
+    image: ghcr.io/correctroadh/nextexplorer:latest
     environment:
       - NODE_ENV=production
       - PUBLIC_URL=https://files.example.com

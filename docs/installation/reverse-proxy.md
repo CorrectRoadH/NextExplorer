@@ -68,7 +68,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   nextexplorer:
-    image: ghcr.io/cerede2000/explorer:latest
+    image: ghcr.io/correctroadh/nextexplorer:latest
     restart: unless-stopped
     environment:
       - PUBLIC_URL=https://files.example.com
@@ -108,7 +108,7 @@ services:
       - caddy_config:/config
 
   nextexplorer:
-    image: ghcr.io/cerede2000/explorer:latest
+    image: ghcr.io/correctroadh/nextexplorer:latest
     restart: unless-stopped
     environment:
       - PUBLIC_URL=https://files.example.com

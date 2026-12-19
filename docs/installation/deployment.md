@@ -16,8 +16,8 @@ FFmpeg is built and verified in a separate versioned image, then copied into the
 application image; normal application releases do not compile it.
 
 ```text
-ghcr.io/nxzai/explorer:latest
-ghcr.io/nxzai/nextexplorer-ffmpeg:8.1.3
+ghcr.io/correctroadh/nextexplorer:latest
+ghcr.io/correctroadh/nextexplorer-ffmpeg:8.1.3
 ```
 
 The FFmpeg artifact is an application build input, not a service users need to
@@ -39,7 +39,7 @@ the host's GPU device exposed to the container, and the matching
 ```yaml
 services:
   nextexplorer:
-    image: ghcr.io/nxzai/explorer:latest
+    image: ghcr.io/correctroadh/nextexplorer:latest
     container_name: nextexplorer
     restart: unless-stopped
     ports:

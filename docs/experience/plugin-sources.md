@@ -18,4 +18,4 @@ volumes:
 
 The bundled checksum action is copied from GitHub commit `a8b82eadb87f2358f8f43e3dfd34f43358737683`. To update, compare the reviewed checkout with `backend/src/plugins/default`, copy the selected files and record the new revision here.
 
-See [the module contract](../../backend/src/plugins/registry.ts). The server passes up to 20 absolute paths, a user ID and a string input (empty initially). Return `{ text }` to finish, `{ text, password: true }` for masked input or `{ text, choices: [{ label, value }] }` for a selection. Validate answers on every call. Closing a dialog discards the answer and does not cancel work already submitted.
+See [the module contract](https://github.com/CorrectRoadH/NextExplorer/blob/main/backend/src/plugins/registry.ts). The server passes up to 20 absolute paths, a user ID and a string input (empty initially). Return `{ text }` to finish, `{ text, password: true }` for masked input or `{ text, choices: [{ label, value }] }` for a selection. Validate answers on every call. Closing a dialog discards the answer and does not cancel work already submitted.

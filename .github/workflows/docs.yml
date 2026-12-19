@@ -2,55 +2,58 @@ name: Deploy VitePress docs to GitHub Pages
 
 on:
   push:
-    branches:
-      - main # or 'master' or whatever your default branch is
-  workflow_dispatch: # allows manual triggers from the Actions tab
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: 'pages'
+  group: pages
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 26.15.1
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
-      - name: Install dependencies
-        working-directory: ./docs
-        run: npm ci
+      - name: Install locked documentation dependencies
+        working-directory: docs
+        run: npm ci --workspaces=false --no-audit --no-fund
 
-      - name: Build VitePress site
-        working-directory: ./docs
+      - name: Build and check Pages paths
+        working-directory: docs
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/
         run: |
-          npm install
-          npx vitepress build
+          npm run docs:build --workspaces=false
+          node scripts/check-pages.mjs
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/.vitepress/dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - uses: actions/deploy-pages@v4
         id: deployment
-        uses: actions/deploy-pages@v4

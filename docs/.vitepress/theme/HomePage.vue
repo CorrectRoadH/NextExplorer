@@ -1,4 +1,5 @@
 <script setup>
+import { withBase } from 'vitepress';
 import homeScreen from '../../images/home-screen.png';
 import editorPreview from '../../images/js-editor.png';
 import mediaPreview from '../../images/image-preview-modal.png';
@@ -11,7 +12,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="hero-copy">
-        <a class="eyebrow" href="/reference/releases">
+        <a class="eyebrow" :href="withBase('/reference/releases.html')">
           <span class="eyebrow-dot"></span>
           Self-hosted. Secure. Yours.
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg>
@@ -24,11 +25,11 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
         </p>
 
         <div class="hero-actions">
-          <a class="landing-button button-primary" href="/quick-launch/overview">
+          <a class="landing-button button-primary" :href="withBase('/quick-launch/overview.html')">
             Get started
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg>
           </a>
-          <a class="landing-button button-secondary" href="/experience/features"
+          <a class="landing-button button-secondary" :href="withBase('/experience/features.html')"
             >Explore features</a
           >
         </div>
@@ -109,7 +110,9 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
             ><i></i>
           </div>
           <div class="mount-app">
-            <div class="mini-app-title"><img src="/images/logo.png" alt="" /> nextExplorer</div>
+            <div class="mini-app-title">
+              <img :src="withBase('/images/logo.png')" alt="" /> nextExplorer
+            </div>
             <small>VOLUMES</small>
             <div><span class="drive-mark"></span>Projects</div>
             <div><span class="drive-mark"></span>Photos</div>
@@ -162,7 +165,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
             surface matching text inside code, documents, and PDFs—not just files whose names you
             happen to remember.
           </p>
-          <a class="feature-link" href="/experience/workflows#search"
+          <a class="feature-link" :href="withBase('/experience/workflows.html#search')"
             >Explore global search
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg
           ></a>
@@ -259,7 +262,9 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
             Open and edit text, code, and configuration files without leaving nextExplorer. Syntax
             highlighting, themes, and familiar editor controls make quick changes feel natural.
           </p>
-          <a class="feature-link" href="/experience/features#editing-sharing-document-workflows"
+          <a
+            class="feature-link"
+            :href="withBase('/experience/features.html#editing-sharing-document-workflows')"
             >Explore editing options
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg
           ></a>
@@ -275,7 +280,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
               Decide who can see, download, upload, edit, or delete files. Apply clear rules to each
               location without changing the permissions on disk.
             </p>
-            <a class="feature-link" href="/admin/guide"
+            <a class="feature-link" :href="withBase('/admin/guide.html')"
               >Manage user access
               <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg
             ></a>
@@ -302,7 +307,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
               Share a file or folder through a clean public page. Add a password and expiration so
               access lasts only as long as it should.
             </p>
-            <a class="feature-link" href="/experience/workflows#sharing-items"
+            <a class="feature-link" :href="withBase('/experience/workflows.html#sharing-items')"
               >Learn about sharing
               <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg
             ></a>
@@ -334,7 +339,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
       </div>
 
       <div class="doc-grid">
-        <a class="doc-card doc-card-featured" href="/quick-launch/overview">
+        <a class="doc-card doc-card-featured" :href="withBase('/quick-launch/overview.html')">
           <span class="card-icon icon-amber"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m14 4 6 6-8 8-6 1 1-6 7-9Z" />
@@ -352,7 +357,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
           ></span>
         </a>
 
-        <a class="doc-card" href="/installation/deployment">
+        <a class="doc-card" :href="withBase('/installation/deployment.html')">
           <span class="card-icon"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 7h16v12H4zM8 7V4h8v3M8 12h.01M12 12h.01" /></svg
@@ -369,7 +374,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
           ></span>
         </a>
 
-        <a class="doc-card" href="/configuration/environment">
+        <a class="doc-card" :href="withBase('/configuration/environment.html')">
           <span class="card-icon"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" /></svg
@@ -386,7 +391,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
           ></span>
         </a>
 
-        <a class="doc-card" href="/integrations/oidc">
+        <a class="doc-card" :href="withBase('/integrations/oidc.html')">
           <span class="card-icon"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 12a4 4 0 1 1 4 4H6a3 3 0 1 1 .4-6M16 8h2a3 3 0 0 1 .6 5.9" /></svg
@@ -411,7 +416,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
           Mount your data, persist the configuration, and launch. nextExplorer handles previews,
           search, authentication, and sharing.
         </p>
-        <a class="text-link" href="/installation/deployment"
+        <a class="text-link" :href="withBase('/installation/deployment.html')"
           >Read the deployment guide
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg
         ></a>
@@ -423,7 +428,7 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
         </div>
         <pre><code><span class="code-muted">services:</span>
   <span class="code-key">nextexplorer:</span>
-    image: <span class="code-value">nxzai/explorer:latest</span>
+    image: <span class="code-value">ghcr.io/correctroadh/nextexplorer:latest</span>
     ports:
       - <span class="code-value">'3000:3000'</span>
     volumes:
@@ -436,17 +441,17 @@ const ArrowIcon = `M5 12h14m-6-6 6 6-6 6`;
     </section>
 
     <section class="closing">
-      <img src="/images/logo.png" alt="" width="72" height="72" />
+      <img :src="withBase('/images/logo.png')" alt="" width="72" height="72" />
       <p class="kicker">Ready when you are</p>
       <h2>Make your files feel at home.</h2>
       <p>Launch a private, polished workspace in minutes.</p>
       <div class="hero-actions">
-        <a class="landing-button button-primary" href="/quick-launch/overview"
+        <a class="landing-button button-primary" :href="withBase('/quick-launch/overview.html')"
           >Start building <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="ArrowIcon" /></svg
         ></a>
         <a
           class="landing-button button-secondary"
-          href="https://github.com/vikramsoni2/nextExplorer"
+          href="https://github.com/CorrectRoadH/NextExplorer"
           target="_blank"
           rel="noreferrer"
           >View on GitHub</a

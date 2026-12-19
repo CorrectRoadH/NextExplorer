@@ -1,12 +1,14 @@
 import { defineConfig } from 'vitepress';
 
-const githubRepoUrl = 'https://github.com/vikramsoni2/nextExplorer';
+const githubRepoUrl = 'https://github.com/CorrectRoadH/NextExplorer';
+const base = process.env.DOCS_BASE || '/';
 
 export default defineConfig({
+  base,
   lang: 'en-US',
   title: 'NextExplorer',
   description: 'Modern, self-hosted file explorer',
-  head: [['link', { rel: 'icon', href: '/images/logo.png' }]],
+  head: [['link', { rel: 'icon', href: `${base}images/logo.png` }]],
   themeConfig: {
     logo: '/images/logo.png',
     search: {
@@ -36,6 +38,8 @@ export default defineConfig({
           },
           { text: 'Experience', link: '/experience/features' },
           { text: 'User Workflows', link: '/experience/workflows' },
+          { text: 'Plugin sources', link: '/experience/plugin-sources' },
+          { text: 'Context menu plugins', link: '/experience/menu-plugins' },
           {
             text: 'Personal user folders',
             link: '/configuration/personal-folders',
@@ -101,6 +105,8 @@ export default defineConfig({
         items: [
           { text: 'Features', link: '/experience/features' },
           { text: 'User Workflows', link: '/experience/workflows' },
+          { text: 'Plugin sources', link: '/experience/plugin-sources' },
+          { text: 'Context menu plugins', link: '/experience/menu-plugins' },
           {
             text: 'Personal user folders',
             link: '/configuration/personal-folders',
