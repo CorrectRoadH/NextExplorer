@@ -174,7 +174,13 @@ function createMarket(config: string, remote = repository) {
           }
         } else throw new ValidationError('Unknown plugin or action.');
         next.disabled = next.disabled.filter((i) => i !== id);
-        if (action === 'disable') next.disabled.push(id);
+        const keepDisabled =
+          state.disabled.includes(id) &&
+          (action === 'install' || (action === 'uninstall' && base.has(id)));
+        if (action === 'disable' || keepDisabled) {
+          updated.delete(id);
+          next.disabled.push(id);
+        }
       }
       replaceFile(stateFile, JSON.stringify(next));
       state = next;

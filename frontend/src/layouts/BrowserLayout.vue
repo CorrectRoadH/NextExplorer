@@ -43,9 +43,12 @@ import {
 } from '@heroicons/vue/24/outline';
 import FolderViewToolbar from '@/components/FolderViewToolbar.vue';
 
+import { providePluginPages } from '@/plugins/settings';
+
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+providePluginPages(auth);
 const appSettings = useAppSettings();
 const featuresStore = useFeaturesStore();
 

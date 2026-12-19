@@ -138,7 +138,14 @@ it('pins installs, rejects tampering and ID conflicts, and supports upgrades and
   await restarted.change(upgrade);
   await restarted.change({ action: 'disable', id: 'demo' });
   expect(restarted.plugins.has('demo')).toBe(false);
+  content = code('Three');
+  entry = { ...entry, sha256: digest(content) };
+  await restarted.change({ action: 'refresh', url });
+  await restarted.change({ ...upgrade, sha256: entry.sha256 });
+  expect(restarted.plugins.has('demo')).toBe(false);
+  expect(createMarket(env.configDir, remote).plugins.has('demo')).toBe(false);
   await restarted.change({ action: 'enable', id: 'demo' });
+  expect(restarted.plugins.get('demo').label).toBe('Three');
   expect(restarted.plugins.has('demo')).toBe(true);
   await restarted.change({ action: 'uninstall', id: 'demo' });
   await restarted.change({ action: 'remove', url });

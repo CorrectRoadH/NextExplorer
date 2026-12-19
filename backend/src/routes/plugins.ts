@@ -81,14 +81,20 @@ async function enqueuePlugin(plugin, paths, files, input, user) {
     resources: files,
     async execute(fresh, signal, report) {
       if (!fresh.roles?.includes('admin')) throw new ForbiddenError();
-      const current = await selection(plugin, paths, fresh);
+      if (plugins.get(plugin.id) !== plugin) throw new ForbiddenError('Plugin changed.');
+      const sizes: number[] = [];
+      const current = await selection(plugin, paths, fresh, sizes);
       await Promise.all(current.map(async (file, i) => verify(saved[i], await identity(file))));
-      if (plugin.matches && !(await plugin.matches({ paths: current })))
+      if (
+        plugin.matches &&
+        !(await plugin.matches({ paths: current, sizes: Object.freeze(sizes), signal }))
+      )
         throw new ValidationError('Unsupported plugin target.');
       signal.throwIfAborted();
       if (plugins.get(plugin.id) !== plugin) throw new ForbiddenError('Plugin changed.');
       const result = await plugin.run({
         paths: current,
+        sizes: Object.freeze(sizes),
         userId: String(fresh.id),
         input,
         signal,
@@ -181,7 +187,15 @@ router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
   try {
     const sizes: number[] = [];
     const files = await selection(plugin, paths, req.user, sizes);
-    const matched = !plugin.matches || (await plugin.matches({ paths: files }));
+    if (controller.signal.aborted) return;
+    const matched =
+      !plugin.matches ||
+      (await plugin.matches({
+        paths: files,
+        sizes: Object.freeze([...sizes]),
+        signal: controller.signal,
+      }));
+    if (plugins.get(plugin.id) !== plugin) throw new ForbiddenError('Plugin changed.');
     if (controller.signal.aborted) return;
     if (probe) return res.json({ matched });
     if (!matched) throw new ValidationError('Unsupported plugin target.');
@@ -192,6 +206,7 @@ router.post('/:id', ensureAdmin, requireSession, async (req, res) => {
     try {
       const result = await plugin.run({
         paths: files,
+        sizes: Object.freeze(sizes),
         input,
         userId: String(req.user.id),
         signal: controller.signal,

@@ -10,7 +10,7 @@ import {
 } from '@heroicons/vue/24/outline';
 import { bundledPreviews } from '@/plugins/preview/bundled';
 import ModalDialog from '@/components/ModalDialog.vue';
-import SmbSettings from '@/plugins/settings/SmbSettings.vue';
+import { settingsPage } from '@/plugins/settings';
 import { requestJson } from '@/api/http';
 
 type Entry = { id: string; label: string; description: string; sha256: string };
@@ -41,7 +41,7 @@ const sourceOptions = computed(() => {
   for (const plugin of catalog.value?.installed ?? []) urls.add(plugin.url);
   return [...urls];
 });
-const smbOpen = ref(false);
+
 const browsers = computed(() =>
   ['all', 'browser'].includes(sourceFilter.value)
     ? bundledPreviews.filter((p) =>
@@ -73,6 +73,42 @@ const rows = computed(() => {
           .includes(query.value.trim().toLowerCase())
     );
 });
+const failedSources = ref<string[]>([]);
+const checked = ref(false);
+const updates = computed(
+  () =>
+    catalog.value?.sources.flatMap((source) =>
+      source.plugins.filter((entry) =>
+        catalog.value?.installed.some(
+          (local) =>
+            local.url === source.url && local.id === entry.id && local.sha256 !== entry.sha256
+        )
+      )
+    ) ?? []
+);
+async function checkUpdates() {
+  if (busy.value || !catalog.value?.enabled) return;
+  busy.value = true;
+  checked.value = false;
+  error.value = '';
+  failedSources.value = [];
+  try {
+    for (const { url } of catalog.value.sources) {
+      try {
+        catalog.value = await requestJson(endpoint + '/manage', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'refresh', url, trusted: false }),
+          suppressErrorHandler: true,
+        });
+      } catch {
+        failedSources.value.push(url);
+      }
+    }
+    checked.value = true;
+  } finally {
+    busy.value = false;
+  }
+}
 const access = ref<'anonymous' | 'offered' | 'authorizedRetry'>('anonymous');
 const authorizing = computed(() => access.value === 'authorizedRetry');
 function openSourceAccess() {
@@ -105,6 +141,10 @@ async function run(change?: Change) {
       suppressErrorHandler: true,
     });
     if (change) {
+      if (['add', 'remove', 'refresh'].includes(change.action)) {
+        checked.value = false;
+        failedSources.value = failedSources.value.filter((url) => url !== change.url);
+      }
       window.dispatchEvent(new Event('plugins-changed'));
       const returnToMarket = authorizing.value && change.action === 'install';
       promptChange();
@@ -135,7 +175,15 @@ onMounted(() => run());
 <template>
   <section class="market max-w-5xl text-sm text-zinc-900 dark:text-zinc-100">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-semibold">{{ t('settings.categories.plugins') }}</h1>
+      <h1 class="grow text-xl font-semibold">{{ t('settings.categories.plugins') }}</h1>
+      <button
+        v-if="catalog?.enabled && catalog.sources.length"
+        class="btn"
+        :disabled="busy"
+        @click="checkUpdates"
+      >
+        <ArrowPathIcon class="size-4" />{{ zh ? '检查更新' : 'Check for updates' }}
+      </button>
       <button
         v-if="catalog?.enabled"
         :disabled="busy"
@@ -174,6 +222,33 @@ onMounted(() => run());
     </p>
     <p v-if="busy && !pending" role="status">{{ t('common.loadingEllipsis') }}</p>
     <template v-if="catalog">
+      <div
+        v-if="failedSources.length"
+        role="alert"
+        class="mb-3 break-all rounded-lg bg-amber-500/10 p-3"
+      >
+        {{
+          zh
+            ? '以下来源检查失败，仍显示缓存。请到来源页重试。'
+            : 'Showing cached results for unavailable sources. Retry in Sources.'
+        }}
+        <p v-for="url in failedSources" :key="url">{{ sourceName(url) }}</p>
+      </div>
+      <button
+        v-if="updates.length"
+        class="mb-4 text-left text-blue-500"
+        @click="
+          tab = 'installed';
+          query = '';
+          sourceFilter = 'all';
+        "
+      >
+        {{ zh ? '可更新' : 'Updates available' }} ({{ updates.length }}) ·
+        {{ updates.map((item) => item.label).join(', ') }}
+      </button>
+      <p v-else-if="checked && !failedSources.length" role="status" class="mb-4 text-zinc-500">
+        {{ zh ? '未发现插件更新' : 'No plugin updates found' }}
+      </p>
       <p v-if="!catalog.enabled" class="mb-4 rounded-lg bg-amber-500/10 p-3">
         {{ tr('locked') }} <code>PLUGIN_MARKET_ENABLED=true</code>
       </p>
@@ -308,15 +383,21 @@ onMounted(() => run());
             </div>
             <p class="grow break-words text-zinc-600 dark:text-zinc-400">
               {{ row.description || row.id }}
+              <code v-if="row.local?.commit" class="mt-2 block text-xs"
+                >{{ row.local.commit.slice(0, 10)
+                }}<template v-if="row.local.sha256 !== row.sha256">
+                  → {{ row.commit.slice(0, 10) }}</template
+                ></code
+              >
             </p>
             <div class="flex flex-wrap items-center justify-end gap-2">
               <button
-                v-if="row.id === 'smb' && row.local?.configurable"
+                v-if="settingsPage(row.local)"
                 class="btn"
                 :disabled="busy"
-                @click="smbOpen = true"
+                @click="$router.push('/settings/plugins/' + row.id)"
               >
-                {{ zh ? '配置连接' : 'Configure' }}
+                {{ zh ? '设置' : 'Settings' }}
               </button>
               <button
                 v-if="row.local?.downloaded"
@@ -360,7 +441,7 @@ onMounted(() => run());
         </p>
       </template>
     </template>
-    <SmbSettings v-if="smbOpen" @close="smbOpen = false" />
+
     <ModalDialog :model-value="!!pending" @update:model-value="!busy && promptChange()">
       <template #title>{{ authorizing ? tr('access') : pending && tr(pending.action) }}</template>
       <form v-if="pending" class="space-y-4" @submit.prevent="run(pending)">

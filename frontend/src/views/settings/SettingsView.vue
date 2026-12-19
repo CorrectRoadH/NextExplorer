@@ -25,6 +25,8 @@ import {
   CommandLineIcon,
 } from '@heroicons/vue/24/outline';
 
+import { usePluginPages } from '@/plugins/settings';
+const { active: pluginPages } = usePluginPages();
 const router = useRouter();
 const route = useRoute();
 const appSettings = useAppSettings();
@@ -242,9 +244,15 @@ const closeSettings = () => {
               class="flex gap-2 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0"
             >
               <button
-                v-for="c in adminCategories.filter(
-                  (item) => item.key !== 'plugins' || auth.authEnabled
-                )"
+                v-for="c in [
+                  ...adminCategories.filter((item) => item.key !== 'plugins' || auth.authEnabled),
+                  ...pluginPages.map((page) => ({
+                    key: 'plugins/' + page.id,
+                    name: page.title,
+                    icon: PuzzlePieceIcon,
+                    i18nKey: '',
+                  })),
+                ]"
                 :key="c.key"
                 type="button"
                 class="flex min-w-40 items-center gap-2 rounded-lg border border-neutral-200/70 bg-white/80 px-3 py-2 text-left text-sm text-neutral-700 shadow-sm transition hover:bg-white dark:border-neutral-700/70 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80 md:min-w-0 md:w-full"
@@ -256,7 +264,11 @@ const closeSettings = () => {
                 @click="goCategory(c.key)"
               >
                 <component :is="c.icon" class="h-5 w-5 shrink-0" />
-                <span class="truncate">{{ t('settings.categories.' + (c.i18nKey || c.key)) }}</span>
+                <span class="truncate">{{
+                  c.key.startsWith('plugins/')
+                    ? c.name
+                    : t('settings.categories.' + (c.i18nKey || c.key))
+                }}</span>
               </button>
             </nav>
           </section>

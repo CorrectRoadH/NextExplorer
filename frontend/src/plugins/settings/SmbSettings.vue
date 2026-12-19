@@ -3,16 +3,22 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FolderIcon, DocumentIcon, ArrowLeftIcon } from '@heroicons/vue/24/outline';
 import { requestJson } from '@/api/http';
-import ModalDialog from '@/components/ModalDialog.vue';
 
-const emit = defineEmits(['close']);
+const emit = defineEmits<{ location: [label: string] }>();
+const savedLabel = ref('');
+const label = () => profile.value.share + ' · ' + profile.value.host;
+function remember() {
+  savedLabel.value = label();
+  emit('location', savedLabel.value);
+}
 const { locale } = useI18n();
 const tr = (zh: string, en: string) => (locale.value.startsWith('zh') ? zh : en);
 const defaults = () => ({ host: '', port: 445, share: '', user: '', domain: '' });
 const profile = ref(defaults());
 const password = ref('');
 const busy = ref(false);
-const saved = ref(false);
+const savedProfile = ref('');
+const saved = computed(() => !!savedProfile.value);
 const error = ref('');
 const message = ref('');
 const path = ref<string[]>([]);
@@ -41,7 +47,13 @@ function clear() {
 }
 function close() {
   clear();
-  emit('close');
+  busy.value = false;
+  emit('location', savedLabel.value);
+  error.value = '';
+  message.value = tr(
+    '连接已结束，请重新输入密码。',
+    'Session ended. Enter your password to reconnect.'
+  );
 }
 function touch() {
   clearTimeout(timer);
@@ -53,6 +65,7 @@ function edit() {
   touch();
 }
 function disconnect() {
+  emit('location', savedLabel.value);
   entries.value = undefined;
   path.value = [];
   password.value = '';
@@ -82,19 +95,24 @@ async function run(action: 'load' | 'save' | 'forget' | 'list', next: string[] =
     }
     if (action === 'load' && response.profile) {
       profile.value = response.profile;
-      saved.value = true;
+      savedProfile.value = JSON.stringify(profile.value);
+      remember();
     }
     if (action === 'forget') {
       profile.value = defaults();
       password.value = '';
-      saved.value = false;
+      savedProfile.value = '';
+      savedLabel.value = '';
+      emit('location', '');
       message.value = tr('已移除配置。', 'Profile removed.');
     }
     if (action === 'save') {
-      saved.value = true;
+      savedProfile.value = JSON.stringify(profile.value);
+      remember();
       message.value = tr('已保存，未保存密码。', 'Saved without password.');
     }
     if (action === 'list') {
+      emit('location', label());
       path.value = next;
       entries.value = response.entries.sort(
         (a: Entry, b: Entry) =>
@@ -115,11 +133,12 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('pagehide', close);
   clear();
+  emit('location', savedLabel.value);
 });
 </script>
 <template>
-  <ModalDialog :model-value="true" @update:model-value="close">
-    <template #title>{{ tr('远程 SMB 连接', 'Remote SMB connection') }}</template>
+  <div class="mt-5">
+    <h1 class="mb-5 text-xl font-semibold">{{ tr('远程 SMB 连接', 'Remote SMB connection') }}</h1>
     <form v-if="!entries" class="space-y-4" @submit.prevent="run('list')" @input="edit">
       <fieldset class="space-y-4" :disabled="busy">
         <div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
@@ -161,6 +180,7 @@ onBeforeUnmount(() => {
           >{{ tr('密码', 'Password')
           }}<input
             v-model="password"
+            required
             type="password"
             autocomplete="off"
             :placeholder="tr('连接时输入', 'Required to connect')"
@@ -168,8 +188,8 @@ onBeforeUnmount(() => {
         <p class="text-xs text-zinc-500">
           {{
             tr(
-              '由服务器连接远程共享。只保存连接参数，密码在关闭窗口或闲置 5 分钟后清空。',
-              'The server connects to the share. Passwords are not saved and are cleared on close or after 5 minutes of inactivity.'
+              '由服务器连接远程共享。只保存连接参数，保存后共享会保留在左栏。密码在离开页面或闲置 5 分钟后清空。',
+              'The server connects to the share. Save a profile to keep its shortcut in Locations. Passwords are not saved and are cleared on leaving this page or after 5 minutes of inactivity.'
             )
           }}
         </p>
@@ -187,7 +207,7 @@ onBeforeUnmount(() => {
       </fieldset>
     </form>
     <div v-else @pointerdown="touch" @keydown="touch">
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button
           :disabled="busy"
           @click="path.length ? run('list', path.slice(0, -1)) : disconnect()"
@@ -195,12 +215,20 @@ onBeforeUnmount(() => {
           <ArrowLeftIcon class="size-4" /><span class="sr-only">{{ tr('返回', 'Back') }}</span>
         </button>
         <strong class="min-w-0 grow break-all">{{ [profile.share, ...path].join(' / ') }}</strong>
+        <button :disabled="busy" @click="run('list', path)">{{ tr('刷新', 'Refresh') }}</button>
+        <button
+          v-if="JSON.stringify(profile) !== savedProfile"
+          :disabled="busy"
+          @click="run('save')"
+        >
+          {{ tr('保存配置', 'Save profile') }}
+        </button>
         <button :disabled="busy" @click="disconnect">{{ tr('断开', 'Disconnect') }}</button>
       </div>
       <p class="my-2 text-xs text-zinc-500">
         {{ profile.host }} · {{ tr('只读浏览', 'Read-only browsing') }}
       </p>
-      <div class="max-h-[44vh] overflow-auto divide-y divide-zinc-400/20" @scroll="touch">
+      <div class="max-h-[65vh] overflow-auto divide-y divide-zinc-400/20" @scroll="touch">
         <button
           v-for="entry in entries"
           :key="entry.name"
@@ -227,7 +255,7 @@ onBeforeUnmount(() => {
       {{ busy ? tr('处理中…', 'Working…') : message }}
     </p>
     <p v-if="error" role="alert" class="mt-3 text-red-500">{{ error }}</p>
-  </ModalDialog>
+  </div>
 </template>
 <style scoped>
 label {

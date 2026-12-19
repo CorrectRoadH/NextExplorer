@@ -74,3 +74,47 @@ Inside `run`, pass the supplied `signal` to streams or child processes. Call `re
 The installed, enabled SMB action exposes a bundled settings panel. A signed-in administrator can save or forget one server profile per account, test the connection and browse shared directories. Use a trusted server and HTTPS. The profile holds host, port, share, username and optional domain. The password stays out of saved settings, URLs, command arguments and background jobs. Re-enter it when reopening the panel. Closing, leaving the page or five minutes of inactivity drops the password and aborts pending work.
 
 The market reports a settings capability on active actions only. POST /api/plugins/:id/settings requires the same administrator session, JSON and XMLHttpRequest header as a menu action. The host supplies the account ID, config directory and cancellation signal. The SMB plugin accepts load, save, forget and list operations. Listing uses rclone's SMB backend with a bounded response and timeout. The host does not mount anything or grant filesystem privileges. Remote access is independent of the file manager's local shares. Disabling or removing the plugin blocks further calls. Use Forget to erase the saved profile before removing the plugin.
+
+### Plugin navigation and lifecycle
+
+One plugin ID can contribute several features. Keep the existing registries for preview matching,
+menu selection and result rendering. Each handles a different input and lifecycle. For example,
+SMB can inspect a selected host directory and also open a remote share without a selection.
+Reader uses a selection and Restic returns a browser result. Neither needs an empty settings page.
+
+For administrator pages, register a bundled settings component by ID in
+`frontend/src/plugins/settings`. The same registration supplies the marketplace link, settings
+category and optional Locations shortcut. Only active, configurable installations qualify.
+The host owns routing, session checks and removal on disable, uninstall or account change.
+Downloaded server code cannot supply a browser module or a navigation URL. Server plugins still
+run with the application's privileges. The registry does not sandbox them.
+
+An SMB shortcut opens the read-only browser. A saved profile restores its label across reloads.
+A successful unsaved connection can display a temporary label while the page is open.
+Keep the password in the page instance only. Leaving ends the connection.
+Do not pass remote directory names to local file APIs. A future full drive integration would
+need separate decisions for remote identity, session lifetime, permission checks, streaming,
+and which file actions a provider can support.
+
+Check for updates refreshes source metadata sequentially without credentials. Compare each
+download with its own source by ID and digest. A different commit with identical bytes needs no
+update. Report unavailable sources separately. Updates preserve the disabled state. Installing executable code still requires explicit
+confirmation of the exact revision. Browser components ship with the host release.
+
+### Hooks and context
+
+| Entry | When it runs | Data and lifetime |
+| --- | --- | --- |
+| Browser menu `actions(context)` | Build the menu for the current selection | Frozen target and items, directory, kind, share flag and translator. Share paths are blank. Keep this synchronous and free of side effects. |
+| Server `matches({paths, sizes, signal})` | Probe eligibility, check again at execution and when a queued task starts | Authorized paths and corresponding stat sizes in bytes. Directory sizes describe the directory entry only. Honor cancellation during expensive checks. |
+| Server `background(input, sizes)` | Decide whether to queue the action | Return true for long jobs. The worker checks the account, file identities and plugin revision again. |
+| Server `run(context)` | Execute a command or browse a result | Paths, sizes, input, user ID, cancellation signal, optional browse request or job progress callback. Treat sizes as snapshots. |
+| Server `settings(context)` | Handle an explicit settings request | Account ID, config directory, validated request envelope and cancellation signal. Validate the action-specific fields in the plugin. |
+| Browser result `props(result, navigate)` | Choose a view for the returned data | Return props for a supported result. Navigation stays scoped to the command. |
+| Browser preview `match`, `actions`, `onOpen`, `onBeforeClose`, `onClose` | Select, display and release a viewer | Item, version, preview URL, media and editor helpers. Flush pending edits before close and release resources on close. |
+| Bundled settings page | Enter or leave a plugin route | Load account settings on mount, emit a location label on change, cancel requests and clear sensitive fields on unmount. |
+
+For new integrations, prefer a selection-scoped toolbar action over a global selection listener.
+A future file inspector could request metadata for one authorized item and abort on selection change.
+A future job result action could offer Retry or Open output after checking access again.
+These are candidates for new hooks. No global filesystem event feed or credential store is exposed by these interfaces.

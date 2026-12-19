@@ -121,3 +121,30 @@ describe('Plugin source access', () => {
     expect(wrapper.text()).not.toContain('Source access');
   });
 });
+
+it('checks every source without installing code and distinguishes partial failures', async () => {
+  const { wrapper, click } = await setup();
+  const refreshed = {
+    ...catalog,
+    installed: [
+      {
+        ...catalog.sources[0].plugins[0],
+        url: github,
+        commit: '1234567890',
+        sha256: 'old',
+        active: true,
+      },
+    ],
+  };
+  request.mockResolvedValueOnce(refreshed).mockRejectedValueOnce(denied);
+  await click('Check for updates');
+  expect(request.mock.calls.slice(1).map((call) => JSON.parse(String(call[1]?.body)))).toEqual(
+    [github, url].map((url) => ({ action: 'refresh', url, trusted: false }))
+  );
+  expect(wrapper.text()).toContain('Updates available (1)');
+  expect(wrapper.get('[role=alert]').text()).toContain('git.example.org');
+  expect(wrapper.find('[type=password]').exists()).toBe(false);
+  await click('Update');
+  expect(wrapper.get('details').text()).toContain(sha256);
+  expect(request).toHaveBeenCalledTimes(3);
+});

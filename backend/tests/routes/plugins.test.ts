@@ -58,7 +58,7 @@ it('checks conditional targets before every execution and validates virtual path
     path.join(dir, 'browse.plugin.ts'),
     `
     module.exports={id:'browse',kind:'directory',label:'Browse',
-    matches:async({paths})=>require('node:fs').existsSync(paths[0]+'/marker'),
+    matches:async({paths,signal,sizes})=>!signal.aborted && sizes.length === paths.length && require('node:fs').existsSync(paths[0]+'/marker'),
     run:async({browse,signal})=>({text:signal.aborted?'cancelled':browse.path})}`
   );
   const config = env.requireFresh('src/config/env');
@@ -94,7 +94,8 @@ it('queues opted-in actions, keeps input out of SQLite and returns only bounded 
     path.join(dir, 'demo.plugin.ts'),
     `
  module.exports={id:'demo',kind:'file',label:'Demo',background:input=>input.startsWith('confirmed:'),
- async run({report,signal}){
+ async run({report,signal,sizes}){
+   if(sizes[0] !== 3 || !Object.isFrozen(sizes)) throw Error('missing checked size');
    if(!report)return {text:'choose'};
    report({completedItems:0,currentName:'example',percent:12});
    await new Promise(resolve=>setTimeout(resolve,80));

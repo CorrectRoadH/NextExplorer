@@ -11,6 +11,10 @@ import { FolderIcon } from '@heroicons/vue/24/outline';
 import VolumeUsageBar from '@/components/VolumeUsageBar.vue';
 import ReadOnlyMark from '@/components/ReadOnlyMark.vue';
 
+import { CloudIcon } from '@heroicons/vue/24/outline';
+import { usePluginPages } from '@/plugins/settings';
+const navigation = usePluginPages();
+const locations = computed(() => navigation?.active.value.filter((page) => page.location) ?? []);
 const { t } = useI18n();
 const { openItem, openBreadcrumb } = useNavigation();
 const route = useRoute();
@@ -129,6 +133,21 @@ const openPersonal = () => {
               />
             </div>
           </button>
+          <RouterLink
+            v-for="page in locations"
+            :key="page.id"
+            :to="'/settings/plugins/' + page.id"
+            class="my-0.5 flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-zinc-200/60 dark:hover:bg-white/5"
+            active-class="bg-blue-500/10 text-blue-500"
+          >
+            <CloudIcon class="size-5 shrink-0" />
+            <span class="min-w-0 truncate"
+              >{{ navigation.labels.value[page.id] || page.title }}
+              <small v-if="navigation.labels.value[page.id]" class="block text-zinc-500">{{
+                page.title
+              }}</small>
+            </span>
+          </RouterLink>
         </div>
       </transition>
     </div>
