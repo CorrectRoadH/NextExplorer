@@ -1418,6 +1418,8 @@
     "download": "下载",
     "downloadNamed": "下载 {name}",
     "outside": "有 {count} 个条目未显示：它们的名称指向压缩包之外。",
+    "limited": "条目数超过解压上限，仍可浏览目录。",
+    "locked": "加密文件无法直接预览或单独下载。",
     "unreadable": "无法读取此压缩包。",
     "readFailed": "无法读取该文件。",
     "notReadable": "此类文件无法在此显示。",

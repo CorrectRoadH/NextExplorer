@@ -1418,6 +1418,8 @@
     "download": "Download",
     "downloadNamed": "Download {name}",
     "outside": "One entry is not shown: its name points outside the archive. | {count} entries are not shown: their names point outside the archive.",
+    "limited": "This archive exceeds the extraction limit. You can still browse its folders.",
+    "locked": "Encrypted files cannot be previewed or downloaded individually.",
     "unreadable": "This archive could not be read.",
     "readFailed": "This file could not be read.",
     "notReadable": "This kind of file cannot be shown here.",

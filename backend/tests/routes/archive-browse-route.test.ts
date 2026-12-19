@@ -397,3 +397,22 @@ describe('reading one entry of an archive', () => {
     expect([403, 404]).toContain(response.status);
   });
 });
+
+it('streams large directory listings across chunks without lifting the extraction cap', async () => {
+  const volume = await seed({ env: { MAX_ARCHIVE_ENTRIES: '3' } });
+  const file = await writeArchive(
+    volume,
+    'big.zip',
+    Array.from({ length: 2400 }, (_, i) => ({ path: '子目录/' + i + '.txt', encrypted: true }))
+  );
+  const root = await list({ path: 'big.zip' }).expect(200);
+  expect(named(root)).toEqual(['子目录']);
+  expect(root.body).toMatchObject({ total: 2400, extractionLimited: true });
+  const child = await list({ path: 'big.zip', inside: '子目录' }).expect(200);
+  expect(child.body.entries).toHaveLength(2400);
+  expect(child.body.entries[0].encrypted).toBe(true);
+  const service = currentEnv.requireFresh('src/services/archiveBrowseService');
+  await expect(service.readBrowsableArchive(file)).rejects.toMatchObject({
+    code: 'ARCHIVE_TOO_MANY_ENTRIES',
+  });
+});

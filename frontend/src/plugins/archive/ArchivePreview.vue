@@ -59,6 +59,14 @@
 
       <template v-else>
         <p
+          v-if="limited || entries.some(encrypted)"
+          class="border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-sm"
+          role="status"
+        >
+          <span v-if="limited">{{ $t('archive.limited') }}</span>
+          <span v-if="entries.some(encrypted)"> {{ $t('archive.locked') }}</span>
+        </p>
+        <p
           v-if="entries.length === 0"
           class="p-6 text-sm text-neutral-500 dark:text-neutral-400"
           data-testid="archive-empty"
@@ -78,6 +86,7 @@
               :checked="allSelected"
               :indeterminate.prop="selection.size > 0 && !allSelected"
               data-testid="archive-select-all"
+              :disabled="!selectable.length"
               @change="toggleAll"
             />
             <span aria-hidden="true"></span>
@@ -99,6 +108,7 @@
                   class="h-3.5 w-3.5 cursor-pointer accent-blue-600"
                   :aria-label="$t('archive.selectNamed', { name: entry.name })"
                   :checked="selection.has(entry.path)"
+                  :disabled="limited || encrypted(entry)"
                   @change="toggle(entry)"
                   @dblclick.stop
                 />
@@ -137,7 +147,14 @@
                 >
 
                 <span class="flex items-center justify-end gap-1">
+                  <LockClosedIcon
+                    v-if="encrypted(entry)"
+                    class="size-4 text-amber-500"
+                    :title="$t('archive.locked')"
+                    :aria-label="$t('archive.locked')"
+                  />
                   <button
+                    v-if="!limited && !encrypted(entry)"
                     type="button"
                     class="rounded p-1 text-neutral-500 opacity-0 hover:bg-neutral-200 hover:text-neutral-900 group-hover/item:opacity-100 focus:opacity-100 disabled:opacity-40 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-white"
                     :title="$t('archive.extract')"
@@ -148,7 +165,7 @@
                     <ArrowUpTrayIcon class="h-4 w-4" aria-hidden="true" />
                   </button>
                   <a
-                    v-if="!entry.isDirectory"
+                    v-if="!entry.isDirectory && !encrypted(entry)"
                     :href="entryUrl(entry)"
                     class="rounded p-1 text-neutral-500 opacity-0 hover:bg-neutral-200 hover:text-neutral-900 group-hover/item:opacity-100 focus:opacity-100 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-white"
                     :title="$t('archive.download')"
@@ -220,7 +237,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowDownTrayIcon, ArrowUpTrayIcon, ChevronRightIcon } from '@heroicons/vue/24/outline';
+import {
+  LockClosedIcon,
+  ArrowDownTrayIcon,
+  ArrowUpTrayIcon,
+  ChevronRightIcon,
+} from '@heroicons/vue/24/outline';
 
 import { browseArchive, archiveEntryUrl, extractFromArchive } from '@/api';
 import { useDestinationPicker } from '@/composables/useDestinationPicker';
@@ -249,6 +271,12 @@ const inside = ref('');
 const entries = ref([]);
 const outside = ref(0);
 const total = ref(0);
+const limited = ref(false);
+const encrypted = (entry) => !entry.isDirectory && entry.encrypted;
+const selectable = computed(() =>
+  limited.value ? [] : entries.value.filter((entry) => !encrypted(entry))
+);
+
 const loading = ref(true);
 const error = ref('');
 /** What `extracting` holds while a whole selection is on its way out. */
@@ -277,7 +305,8 @@ const trail = computed(() => {
 });
 
 /** Whether this row's name leads anywhere: into a folder, or into a file. */
-const opens = (entry) => entry.isDirectory || Boolean(entryKind(entry.name, isEditableExtension));
+const opens = (entry) =>
+  entry.isDirectory || (!encrypted(entry) && Boolean(entryKind(entry.name, isEditableExtension)));
 
 const activate = (entry) => {
   if (entry.isDirectory) return open(entry.path);
@@ -298,7 +327,9 @@ const toggle = (entry) => {
 };
 
 const allSelected = computed(
-  () => entries.value.length > 0 && entries.value.every((entry) => selection.value.has(entry.path))
+  () =>
+    selectable.value.length > 0 &&
+    selectable.value.every((entry) => selection.value.has(entry.path))
 );
 
 const toggleAll = () => {
@@ -306,7 +337,7 @@ const toggleAll = () => {
     selection.value.clear();
     return;
   }
-  for (const entry of entries.value) selection.value.add(entry.path);
+  for (const entry of selectable.value) selection.value.add(entry.path);
 };
 
 const open = async (position) => {
@@ -323,11 +354,15 @@ const open = async (position) => {
     entries.value = Array.isArray(level.entries) ? level.entries : [];
     outside.value = Number(level.outside) || 0;
     total.value = Number(level.total) || 0;
+    limited.value = !!level.extractionLimited;
   } catch (failure) {
     // The server tells the two apart — an archive behind a password is not a
     // damaged one — and says so in its own sentence; anything it has no
     // sentence for is a failure to read the archive at all.
-    error.value = failure?.message || t('archive.unreadable');
+    error.value =
+      failure?.code === 'ARCHIVE_UNREADABLE'
+        ? t('archive.unreadable')
+        : failure?.message || t('archive.unreadable');
     entries.value = [];
   } finally {
     loading.value = false;

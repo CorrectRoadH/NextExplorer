@@ -1,5 +1,4 @@
-const { execFile, spawn } = require('child_process');
-const { promisify } = require('util');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
@@ -12,8 +11,6 @@ const {
   cachedSolidTree,
   existingSolidTree,
 } = require('./archiveCacheService.ts');
-
-const execFileAsync = promisify(execFile);
 
 const SEVEN_ZIP_BIN = process.env.SEVEN_ZIP_PATH || '7z';
 
@@ -37,8 +34,26 @@ const SEVEN_ZIP_BIN = process.env.SEVEN_ZIP_PATH || '7z';
 /** How long a listing may take before it is somebody waiting for nothing. */
 const LIST_TIMEOUT_MS = 30_000;
 
-/** What `7z l -slt` may print. Beyond it the listing is refused, not truncated. */
-const LIST_MAX_BUFFER = 32 * 1024 * 1024;
+// Cap work separately from retained memory. A single directory can represent
+// hundreds of thousands of entries without retaining their individual records.
+const MAX_LIST_BYTES = 256 * 1024 * 1024;
+const MAX_RECORD_BYTES = 1024 * 1024;
+const MAX_DIRECTORY_ITEMS = 100000;
+type ArchiveEntry = {
+  path: string;
+  isDirectory: boolean;
+  size: number | null;
+  modified: string | null;
+  encrypted: boolean;
+};
+type Listing = {
+  entries: ArchiveEntry[];
+  outside: number;
+  solid: boolean;
+  totalBytes: number;
+  total: number;
+};
+type Visitor = (entry: ArchiveEntry) => void;
 
 /** 7-Zip separates its own header from the entries with exactly ten dashes. */
 const ENTRY_SEPARATOR = /^----------\r?$/m;
@@ -51,34 +66,18 @@ const ENTRY_SEPARATOR = /^----------\r?$/m;
  * can carry one — and belongs to the key above rather than being dropped,
  * which would leave a truncated name that reads like a different file.
  */
-/**
- * The block 7-Zip prints before the entries: what the archive is, and how.
- *
- * `Solid = +` is the one that matters here — it says every file went into one
- * compressed stream, so reading the last means decompressing the ones before
- * it. A zip never says it; a `.7z` usually does.
- */
-const headerOf = (stdout) => {
-  const [before] = String(stdout).split(ENTRY_SEPARATOR);
-  const header: Record<string, string> = {};
-  for (const rawLine of String(before).split('\n')) {
-    const line = rawLine.replace(/\r$/, '');
-    const at = line.indexOf(' = ');
-    if (at === -1) continue;
-    header[line.slice(0, at)] = line.slice(at + 3);
-  }
-  return header;
-};
-
 const parseRecords = (stdout) => {
   const separated = String(stdout).split(ENTRY_SEPARATOR);
   if (separated.length < 2) return [];
 
+  return parseFields(separated.slice(1).join('\n'));
+};
+const parseFields = (text: string) => {
   const records = [];
   let current = null;
   let lastKey = null;
 
-  for (const rawLine of separated.slice(1).join('\n').split('\n')) {
+  for (const rawLine of text.split('\n')) {
     const line = rawLine.replace(/\r$/, '');
     if (line.trim() === '') {
       if (current) records.push(current);
@@ -140,11 +139,12 @@ const modifiedOf = (record) => {
 };
 
 /** Everything the archive says about itself, entry by entry. */
-const describeEntries = (stdout) => {
+const describeEntries = (stdout) => describeRecords(parseRecords(stdout));
+const describeRecords = (records) => {
   const entries = [];
   let outside = 0;
 
-  for (const record of parseRecords(stdout)) {
+  for (const record of records) {
     if (!('Path' in record)) continue;
     const entryPath = entryPathOf(record.Path);
     if (entryPath === null) {
@@ -172,34 +172,37 @@ const describeEntries = (stdout) => {
  * is one, because it carries a date; a folder nothing names keeps the shape
  * and says nothing it does not know.
  */
-const levelOf = (entries, inside) => {
+const collectLevel = (inside) => {
   const prefix = inside ? `${inside}/` : '';
   const folders = new Map();
   const files = [];
+  let retained = 0;
   let exists = inside === '';
 
-  for (const entry of entries) {
+  const add = (entry) => {
     if (inside && entry.path === inside) {
       exists = true;
-      continue;
+      return;
     }
-    if (!entry.path.startsWith(prefix)) continue;
+    if (!entry.path.startsWith(prefix)) return;
 
     const rest = entry.path.slice(prefix.length);
     const slash = rest.indexOf('/');
 
     if (slash === -1) {
+      retained += entry.path.length;
       if (entry.isDirectory) {
         folders.set(rest, { ...entry, name: rest });
       } else {
         files.push({ ...entry, name: rest });
       }
-      continue;
+      return;
     }
 
     exists = true;
     const name = rest.slice(0, slash);
     if (!folders.has(name)) {
+      retained += prefix.length + name.length;
       folders.set(name, {
         name,
         path: `${prefix}${name}`,
@@ -209,15 +212,33 @@ const levelOf = (entries, inside) => {
         encrypted: false,
       });
     }
-  }
-
-  if (folders.size > 0 || files.length > 0) exists = true;
-
-  const byName = (left, right) => left.name.localeCompare(right.name);
-  return {
-    exists,
-    entries: [...[...folders.values()].sort(byName), ...files.sort(byName)],
   };
+
+  return {
+    add(entry) {
+      add(entry);
+      if (folders.size + files.length > MAX_DIRECTORY_ITEMS || retained > 16 * 1024 * 1024)
+        throw listingError(
+          'This folder contains too many entries to display.',
+          'ARCHIVE_TOO_MANY_ENTRIES',
+          413
+        );
+    },
+    finish() {
+      if (folders.size > 0 || files.length > 0) exists = true;
+
+      const byName = (left, right) => left.name.localeCompare(right.name);
+      return {
+        exists,
+        entries: [...[...folders.values()].sort(byName), ...files.sort(byName)],
+      };
+    },
+  };
+};
+const levelOf = (entries, inside) => {
+  const level = collectLevel(inside);
+  for (const entry of entries) level.add(entry);
+  return level.finish();
 };
 
 /**
@@ -228,58 +249,125 @@ const levelOf = (entries, inside) => {
  */
 const listingError = (message, code, statusCode = 400) => new AppError(message, statusCode, code);
 
-/**
- * Read an archive's table of contents.
- *
- * The whole archive is listed whatever level is being looked at: 7-Zip has no
- * way to list one folder, and an archive small enough to browse is one whose
- * listing is cheap. The cost that matters is the one this avoids — writing the
- * contents to disk to find out what they are called.
- */
-const readArchiveListing = async (archiveAbsolutePath) => {
-  let stdout;
-  try {
-    ({ stdout } = await execFileAsync(
-      SEVEN_ZIP_BIN,
-      ['l', '-slt', '-y', '-p', '--', archiveAbsolutePath],
-      { timeout: LIST_TIMEOUT_MS, maxBuffer: LIST_MAX_BUFFER }
-    ));
-  } catch (error) {
-    // An archive whose table of contents is itself encrypted cannot be read at
-    // all without the password. `-p` above answers the prompt with an empty
-    // one rather than leaving 7-Zip waiting on a terminal that is not there.
-    if (isArchivePasswordError(error)) {
-      throw listingError(
-        'This archive is protected by a password and cannot be browsed.',
-        'ARCHIVE_ENCRYPTED',
-        409
+// Decode UTF-8 across pipe chunks, keeping only incomplete lines and one
+// record. Do not return a partial directory on timeout, overflow or CLI error.
+const readArchiveListing = (archiveAbsolutePath, visit?: Visitor) =>
+  new Promise<Listing>((resolve, reject) => {
+    const child = spawn(SEVEN_ZIP_BIN, ['l', '-slt', '-y', '-p', '--', archiveAbsolutePath], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let failure,
+      stderr = '',
+      carry = '',
+      record = '',
+      header = true,
+      solid = false;
+    let bytes = 0,
+      total = 0,
+      outside = 0,
+      totalBytes = 0;
+    const entries: ArchiveEntry[] = [];
+    let retained = 0;
+    function stop(error) {
+      if (failure) return;
+      failure = error;
+      child.kill('SIGKILL');
+    }
+    const timer = setTimeout(
+      () => stop(listingError('Listing this archive timed out.', 'ARCHIVE_LIST_TIMEOUT', 503)),
+      LIST_TIMEOUT_MS
+    );
+    timer.unref?.();
+    function line(value: string) {
+      if (header) {
+        if (value === '----------') header = false;
+        if (value === 'Solid = +') solid = true;
+        return;
+      }
+      if (value.trim()) {
+        record += value + '\n';
+        if (record.length > MAX_RECORD_BYTES) throw tooLarge();
+        return;
+      }
+      if (!record) return;
+      const parsed = describeRecords(parseFields(record));
+      record = '';
+      outside += parsed.outside;
+      for (const entry of parsed.entries) {
+        total++;
+        totalBytes += entry.size || 0;
+        if (visit) visit(entry);
+        else {
+          if (total > archives.maxEntries)
+            throw listingError(
+              'This archive holds more than ' +
+                archives.maxEntries +
+                ' entries and was not opened.',
+              'ARCHIVE_TOO_MANY_ENTRIES',
+              413
+            );
+          retained += entry.path.length;
+          if (retained > 16 * 1024 * 1024) throw tooLarge();
+          entries.push(entry);
+        }
+      }
+    }
+    function tooLarge() {
+      return listingError(
+        'The archive listing is too large to display.',
+        'ARCHIVE_LIST_TOO_LARGE',
+        413
       );
     }
-    if (error?.code === 'ENOENT') {
-      throw listingError('Archives cannot be read on this server.', 'ARCHIVE_TOOL_MISSING', 503);
-    }
-    throw listingError('This archive could not be read.', 'ARCHIVE_UNREADABLE', 422);
-  }
-
-  const { entries, outside } = describeEntries(stdout);
-  if (entries.length > archives.maxEntries) {
-    throw listingError(
-      `This archive holds more than ${archives.maxEntries} entries and was not opened.`,
-      'ARCHIVE_TOO_MANY_ENTRIES',
-      413
-    );
-  }
-
-  const header = headerOf(stdout);
-  return {
-    entries,
-    outside,
-    // Both are about how much work one read is: what the archive holds, and
-    // whether reaching one entry means decompressing the others.
-    solid: header.Solid === '+',
-    totalBytes: entries.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0),
-  };
-};
+    child.stderr.setEncoding('utf8').on('data', (chunk) => {
+      stderr = (stderr + chunk).slice(-4096);
+    });
+    child.stdout.setEncoding('utf8').on('data', (chunk) => {
+      if (failure) return;
+      try {
+        bytes += Buffer.byteLength(chunk);
+        if (bytes > MAX_LIST_BYTES) throw tooLarge();
+        const lines = (carry + chunk).split('\n');
+        carry = lines.pop();
+        if (carry.length > MAX_RECORD_BYTES) throw tooLarge();
+        for (const raw of lines) line(raw.replace(/\r$/, ''));
+      } catch (error) {
+        stop(error);
+      }
+    });
+    const unreadable = () =>
+      listingError('This archive could not be read.', 'ARCHIVE_UNREADABLE', 422);
+    child.stdout.on('error', () => stop(unreadable()));
+    child.stderr.on('error', () => stop(unreadable()));
+    child.once('error', (error) => {
+      failure =
+        error.code === 'ENOENT'
+          ? listingError('Archives cannot be read on this server.', 'ARCHIVE_TOOL_MISSING', 503)
+          : unreadable();
+    });
+    child.once('close', (code) => {
+      clearTimeout(timer);
+      if (failure) return reject(failure);
+      if (code !== 0) {
+        if (isArchivePasswordError(new Error(stderr)))
+          return reject(
+            listingError(
+              'This archive is protected by a password and cannot be browsed.',
+              'ARCHIVE_ENCRYPTED',
+              409
+            )
+          );
+        return reject(unreadable());
+      }
+      try {
+        line(carry.replace(/\r$/, ''));
+        line('');
+        resolve({ entries, outside, solid, totalBytes, total });
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
 
 /**
  * Where to read this archive from, and what it holds.
@@ -296,21 +384,27 @@ const readArchiveListing = async (archiveAbsolutePath) => {
  * an archive to go inside — it is a file to hand over, which is what the
  * listing already offers.
  */
-const readBrowsableArchive = async (archiveAbsolutePath) => {
+const readBrowsableArchive = async (archiveAbsolutePath, visit?: Visitor) => {
+  const wrapper = TAR_WRAPPER_EXTENSIONS.has(
+    path.extname(archiveAbsolutePath).slice(1).toLowerCase()
+  );
+  if (!wrapper)
+    return {
+      source: archiveAbsolutePath,
+      listing: await readArchiveListing(archiveAbsolutePath, visit),
+    };
   const listing = await readArchiveListing(archiveAbsolutePath);
 
-  const extension = archiveAbsolutePath.slice(archiveAbsolutePath.lastIndexOf('.') + 1);
   const [only] = listing.entries;
-  const wrapsATar =
-    TAR_WRAPPER_EXTENSIONS.has(extension.toLowerCase()) &&
-    listing.entries.length === 1 &&
-    !only.isDirectory &&
-    /\.tar$/i.test(only.path);
+  const wrapsATar = listing.entries.length === 1 && !only.isDirectory && /\.tar$/i.test(only.path);
 
-  if (!wrapsATar) return { source: archiveAbsolutePath, listing };
+  if (!wrapsATar) {
+    if (visit) listing.entries.forEach(visit);
+    return { source: archiveAbsolutePath, listing };
+  }
 
   const source = await cachedInnerArchive(archiveAbsolutePath, only.size);
-  return { source, listing: await readArchiveListing(source) };
+  return { source, listing: await readArchiveListing(source, visit) };
 };
 
 /**
@@ -328,11 +422,11 @@ const browseArchive = async (archiveAbsolutePath, inside = '') => {
     throw listingError('That is not a folder inside this archive.', 'ARCHIVE_BAD_POSITION', 400);
   }
 
+  const collector = collectLevel(position);
   const {
-    listing: { entries, outside },
-  } = await readBrowsableArchive(archiveAbsolutePath);
-  const level = levelOf(entries, position);
-
+    listing: { total, outside },
+  } = await readBrowsableArchive(archiveAbsolutePath, collector.add);
+  const level = collector.finish();
   if (!level.exists) {
     throw listingError('That folder is not in this archive.', 'ARCHIVE_ENTRY_NOT_FOUND', 404);
   }
@@ -340,7 +434,8 @@ const browseArchive = async (archiveAbsolutePath, inside = '') => {
   return {
     inside: position,
     entries: level.entries,
-    total: entries.length,
+    total,
+    ...(total > archives.maxEntries ? { extractionLimited: true } : {}),
     outside,
   };
 };
@@ -360,8 +455,10 @@ const findArchiveEntry = async (archiveAbsolutePath, entryPath) => {
     throw listingError('That is not a file inside this archive.', 'ARCHIVE_BAD_POSITION', 400);
   }
 
-  const { source, listing } = await readBrowsableArchive(archiveAbsolutePath);
-  const found = listing.entries.find((entry) => entry.path === wanted);
+  let found;
+  const { source, listing } = await readBrowsableArchive(archiveAbsolutePath, (entry) => {
+    if (!found && entry.path === wanted) found = entry;
+  });
   if (!found) {
     throw listingError('That file is not in this archive.', 'ARCHIVE_ENTRY_NOT_FOUND', 404);
   }
@@ -443,7 +540,12 @@ const readArchiveEntry = async ({ source, entry, listing }) => {
   const fromExisting = existing && (await openFromTree(existing, entry.path));
   if (fromExisting) return fromExisting;
 
-  if (listing?.solid && !existing && countRead(source) >= 2) {
+  if (
+    listing?.solid &&
+    listing.total <= archives.maxEntries &&
+    !existing &&
+    countRead(source) >= 2
+  ) {
     const tree = await cachedSolidTree(source, listing.totalBytes);
     const fromFresh = tree && (await openFromTree(tree, entry.path));
     if (fromFresh) return fromFresh;

@@ -65,6 +65,8 @@ const i18n = createI18n({
       },
       archive: {
         breadcrumb: 'Inside the archive',
+        limited: 'Extraction limit reached',
+        locked: 'Encrypted',
         empty: 'This folder is empty.',
         download: 'Download',
         downloadNamed: 'Download {name}',
@@ -87,6 +89,7 @@ const i18n = createI18n({
 });
 
 const TOP = {
+  extractionLimited: false,
   path: 'Work/backup.zip',
   name: 'backup.zip',
   inside: '',
@@ -96,6 +99,7 @@ const TOP = {
     { name: 'docs', path: 'docs', isDirectory: true, size: null, modified: null },
     {
       name: 'notes.txt',
+      encrypted: false,
       path: 'notes.txt',
       isDirectory: false,
       size: 12,
@@ -565,4 +569,25 @@ describe('taking several out, and choosing where', () => {
 
     expect(wrapper.find('[data-testid="archive-selected"]').exists()).toBe(false);
   });
+});
+
+it('keeps folders browsable but prevents unsupported actions on encrypted files and oversized archives', async () => {
+  const wrapper = await open([
+    {
+      ...TOP,
+      extractionLimited: true,
+      entries: [TOP.entries[0], { ...TOP.entries[1], encrypted: true }],
+    },
+    INSIDE_DOCS,
+  ]);
+  expect(
+    wrapper.find<HTMLInputElement>('[data-testid="archive-select-all"]').element.disabled
+  ).toBe(true);
+  expect(wrapper.find('a[download]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="archive-entries"] button[title="notes.txt"]').exists()).toBe(
+    false
+  );
+  await wrapper.find('button[title="docs"]').trigger('click');
+  await flushPromises();
+  expect(rowNames(wrapper)).toEqual(['report.txt']);
 });

@@ -15,7 +15,10 @@ const pathQuery = (path) => `path=${encodeURIComponent(normalizePath(path))}`;
 /** One level of an archive: `{ path, name, inside, entries, total, outside }`. */
 async function browseArchive(path, inside = '') {
   const position = inside ? `&inside=${encodeURIComponent(inside)}` : '';
-  return requestJson(`/api/archive/list?${pathQuery(path)}${position}`, { method: 'GET' });
+  return requestJson(`/api/archive/list?${pathQuery(path)}${position}`, {
+    method: 'GET',
+    suppressErrorHandler: true,
+  });
 }
 
 /** Where one entry downloads from: a plain link, so the browser saves it as it does any file. */

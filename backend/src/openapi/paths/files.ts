@@ -386,6 +386,7 @@ module.exports = {
               ),
               total: int(),
               outside: int(),
+              extractionLimited: bool(),
             },
             ['path', 'entries', 'total', 'outside']
           )
