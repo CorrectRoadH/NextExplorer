@@ -1,4 +1,4 @@
-FROM public.ecr.aws/docker/library/node:24.21-bookworm
+FROM public.ecr.aws/docker/library/node:26.15.1-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     ripgrep \

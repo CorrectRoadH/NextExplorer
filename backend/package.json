@@ -4,7 +4,7 @@
   "description": "explorer",
   "main": "src/server.js",
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=26.15.1 <27"
   },
   "scripts": {
     "download_samples": "node src/scripts/downloadSamples.js",
