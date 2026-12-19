@@ -13,7 +13,7 @@ it('keeps keyboard focus inside the plugin dialog and clears the password after 
   const i18n = createI18n({
     legacy: false,
     locale: 'en',
-    messages: { en: { common: { close: 'Close', ok: 'OK', loadingEllipsis: 'Loading…' } } },
+    messages: { en: { common: { close: 'Close', done: 'Done', loadingEllipsis: 'Loading…' } } },
   });
   const wrapper = mount(PluginDialog, { attachTo: document.body, global: { plugins: [i18n] } });
   try {

@@ -1,0 +1,16 @@
+{
+  "plugins": [
+    {
+      "id": "checksum",
+      "label": "SHA-256",
+      "description": "Calculate a checksum for one file.",
+      "sha256": "56370e8fcc0f63a1eaae2e898179b5082f0bbd8eff982b26075ec113c9f637ed"
+    },
+    {
+      "id": "selection-size",
+      "label": "Total file size",
+      "description": "Add up the exact byte sizes of up to 20 selected files.",
+      "sha256": "a366cad44d0618077f39779e2f1d697636564bd3930bd5162549eff4129f1979"
+    }
+  ]
+}

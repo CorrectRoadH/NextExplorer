@@ -151,6 +151,7 @@
         <video
           :key="currentMedia.key"
           ref="videoRef"
+          :src="currentMedia.previewUrl"
           class="block min-h-0 max-h-full max-w-full bg-black"
           controls
           autoplay
@@ -158,8 +159,10 @@
           :poster="currentMedia.item.thumbnail"
           style="touch-action: pan-y"
           @loadedmetadata="handleVideoMetadata"
+          @error="handleVideoError"
+          @loadeddata="videoFailed = false"
+          @playing="videoFailed = false"
         >
-          <source :src="currentMedia.previewUrl" :type="getVideoMimeType(currentMedia.extension)" />
           <!--
             Subtitles are converted to WebVTT server-side, because it is the
             only format a video element accepts. Declaring them as tracks is
@@ -251,6 +254,14 @@ const WHEEL_ZOOM_SENSITIVITY = 0.005;
 
 const swipeStart = ref(null);
 const videoRef = ref(null);
+const videoFailed = ref(false);
+function handleVideoError(event: Event) {
+  const video = videoRef.value;
+  if (!video || event.target !== video) return;
+  // Ignore cancellation and network failures. Only decode and format errors
+  // support the server's prediction about this particular browser.
+  videoFailed.value = [3, 4].includes(video.error?.code);
+}
 const stageRef = ref(null);
 const zoom = useMediaZoom();
 const pinchStart = ref(null);
@@ -375,7 +386,7 @@ let noticeTimer = null;
  * makes a remark about its soundtrack beside the point.
  */
 const noticeText = computed(() => {
-  if (hasUnplayableVideo.value) {
+  if (hasUnplayableVideo.value && videoFailed.value) {
     return t('mediaPreview.noPlayableVideo', {
       codecs: unplayableVideoCodecs.value.join(', ').toUpperCase(),
     });
@@ -480,6 +491,7 @@ const pauseVideo = () => {
 
 watch(currentMedia, (nextMedia, previousMedia) => {
   if (previousMedia?.key !== nextMedia?.key) {
+    videoFailed.value = false;
     pauseVideo();
     // The previous video's tracks are not this one's; the element is rebuilt
     // and will report its own through loadedmetadata.
@@ -706,18 +718,6 @@ const finishTouchSwipe = (event) => {
   if (travelled < DOUBLE_TAP_SLOP && registerTap(touch)) return;
 
   navigateForSwipe(start, touch);
-};
-
-const getVideoMimeType = (extension) => {
-  const types = {
-    mp4: 'video/mp4',
-    mov: 'video/quicktime',
-    mkv: 'video/x-matroska',
-    webm: 'video/webm',
-    m4v: 'video/x-m4v',
-    avi: 'video/x-msvideo',
-  };
-  return types[extension] || 'video/mp4';
 };
 
 const close = () => {

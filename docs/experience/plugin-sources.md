@@ -1,12 +1,37 @@
 # Trusted plugin sources
 
-Existing Vue menu plugins stay bundled. Server actions are trusted TypeScript running with the server's privileges. The public distribution vendors a reviewed revision of [the default GitHub source](https://github.com/CorrectRoadH/NextExplorer-plugins) under backend/src/plugins/default. Operators can add multiple read-only source directories via PLUGIN_SOURCES (OS path delimiter). Check out an external repository at a reviewed full commit outside the served volumes, mount it read-only and restart. Remove the mount and setting to roll back. No repository access or credential is needed by the running application. Never use a user-writable directory.
+## Settings → Plugins
 
-At startup load top-level regular *.plugin.ts files in sorted order. Duplicate IDs or broken modules fail startup. A CommonJS module exports id, label, kind (file or directory), optional extensions and multiple, and run. The admin menu reads only descriptors from GET /api/plugins. POST /api/plugins/:id receives logical paths and optional input. Require a real admin session, JSON and a custom header. Recheck download rights on every step, exclude shares and symlink paths, and supply resolved paths and user ID to run. Plugins return plain text or a single password/choice prompt. The browser keeps answers only for the current action. No shell, HTML or generic command endpoint. Private implementations and configuration stay outside public builds.
+Only signed-in administrators can open the marketplace. The default [GitHub catalog](https://github.com/CorrectRoadH/NextExplorer-plugins) ships with the application. **SHA-256** is preinstalled. Open **Marketplace** to search the catalog and install another action, such as **Total file size**. Use **Installed** to enable, disable, update or uninstall downloads. Removing an override restores the bundled or mounted copy.
 
-## Install a source
+::: warning Server code
+Every installed plugin has the privileges of the NextExplorer process. Enable changes only if all administrators can be trusted with that access. Check the repository and the exact source revision shown in the installation dialog. A checksum verifies downloaded bytes, not the author's trustworthiness.
+:::
 
-Clone your trusted source, check out the reviewed commit, then mount it in Compose. Each directory is a separate source.
+The marketplace is read-only by default. To allow changes, set the following environment variables and restart once. Only include Gitea servers you trust. GitHub works without adding an origin.
+
+```yaml
+environment:
+  PLUGIN_MARKET_ENABLED: "true"
+  PLUGIN_GITEA_ORIGINS: https://git.example.org
+```
+
+1. Choose **Add source** and enter an HTTPS repository URL such as `https://git.example.org/team/actions`. For private catalogs, provide a read-only token for each operation. Tokens are never stored. The server refuses redirects.
+2. Open **Sources** and choose **Refresh** to read a new catalog from the main branch. Refreshing never runs repository code.
+3. Choose **Install** or **Update**, review the pinned commit and SHA-256, then confirm. Changes take effect for new requests immediately. Actions already running may finish.
+4. Uninstall the source's downloads before removing a custom source. Restore the original version of any overridden bundled actions first.
+
+Catalog state and verified downloads live in `CONFIG_DIR/plugin-market`. Keep that directory outside file browsing volumes. Use one writer per configuration directory. Turning off marketplace management bypasses downloaded actions and uses the bundled and mounted defaults.
+
+## Publish a source
+
+Commit a root-level `plugins.json` on main alongside standalone CommonJS TypeScript modules. For example, a plugin named `checksum` uses `checksum.plugin.ts`. Generate the digest with `sha256sum checksum.plugin.ts` after any change. See the [example catalog](https://github.com/CorrectRoadH/NextExplorer-plugins/blob/main/plugins.json). Each entry needs a unique lowercase ID, label and SHA-256. A description is optional. The limit is 100 entries per source and 256 KiB per file. The operator provides any required CLI tools.
+
+At startup, mounted directories load top-level regular `*.plugin.ts` files in sorted order. Duplicate IDs or broken mounted modules fail startup. A CommonJS module exports id, label, kind (file or directory), optional extensions and multiple, and run. The admin menu reads only descriptors from GET /api/plugins. POST /api/plugins/:id receives logical paths and optional input. Require a real admin session, JSON and a custom header. Recheck download rights on every step, exclude shares and symlink paths, and supply resolved paths and user ID to run. Plugins return plain text or a single password/choice prompt. The browser keeps answers only for the current action. No shell, HTML or generic command endpoint. Private implementations and configuration stay outside public builds.
+
+## Mount local sources
+
+Clone your trusted source, check out the reviewed commit, then mount it in Compose. Each directory is a separate source. Set `PLUGIN_MOUNT_REPOSITORY` to associate the first directory with its GitHub or approved Gitea repository for updates.
 
 ```yaml
 environment:

@@ -59,6 +59,11 @@ const router = createRouter({
           children: [
             { path: '', redirect: '/settings/about' },
             {
+              path: 'plugins',
+              component: () => import('@/views/settings/SettingsPlugins.vue'),
+              meta: { requiresAdmin: true },
+            },
+            {
               path: 'branding',
               component: SettingsBranding,
               meta: { requiresAdmin: true },

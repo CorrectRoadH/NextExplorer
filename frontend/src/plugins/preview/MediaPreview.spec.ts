@@ -126,7 +126,7 @@ describe('MediaPreview', () => {
 
     await swipe(wrapper, 260, 120, 120, 120);
     expect(wrapper.find('video').exists()).toBe(true);
-    expect(wrapper.get('source').attributes('src')).toBe('/api/preview/clip.mp4');
+    expect(wrapper.get('video').attributes('src')).toBe('/api/preview/clip.mp4');
 
     await swipe(wrapper, 120, 120, 280, 120);
     expect(wrapper.get('img').attributes('src')).toBe('/api/preview/first.jpg');
@@ -192,7 +192,7 @@ describe('MediaPreview', () => {
     wrapper.get('video').element.dispatchEvent(event);
 
     expect(event.defaultPrevented).toBe(false);
-    expect(wrapper.get('source').attributes('src')).toBe('/api/preview/clip.mp4');
+    expect(wrapper.get('video').attributes('src')).toBe('/api/preview/clip.mp4');
   });
 
   it('closes on Escape even when the video has focus', () => {

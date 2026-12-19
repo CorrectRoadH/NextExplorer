@@ -82,7 +82,7 @@ defineExpose({ open });
           class="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
           :disabled="!answer"
         >
-          {{ t('common.ok', 'OK') }}
+          {{ t('common.done') }}
         </button>
       </div>
     </form>

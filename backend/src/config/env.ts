@@ -5,6 +5,10 @@ const { normalizeBoolean, readSecret } = require('../utils/env.ts');
  * Easy to see what env vars the app uses and their defaults.
  */
 module.exports = {
+  PLUGIN_MARKET_ENABLED: normalizeBoolean(process.env.PLUGIN_MARKET_ENABLED) ?? false,
+  PLUGIN_GITEA_ORIGINS: process.env.PLUGIN_GITEA_ORIGINS || '',
+  PLUGIN_MOUNT_REPOSITORY: process.env.PLUGIN_MOUNT_REPOSITORY || '',
+  PLUGIN_SOURCES: process.env.PLUGIN_SOURCES || '',
   // Server
   ADDRESS: process.env.ADDRESS || '0.0.0.0',
   PORT: Number(process.env.PORT) || 3000,

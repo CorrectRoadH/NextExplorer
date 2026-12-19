@@ -542,18 +542,19 @@ if (isTouchDevice.value) {
       ]"
       :style="{ gridTemplateColumns: settings.listViewGridTemplateColumns }"
     >
-      <div class="relative flex items-center justify-center">
-        <FileIcon :item="item" class="w-6 shrink-0" />
+      <div class="relative flex items-center justify-center self-stretch">
         <button
           v-if="showSelectionControl"
           type="button"
           :class="[
-            'absolute -top-1 -bottom-1 left-1/2 z-20 flex w-7 -translate-x-1/2 items-center justify-center',
+            'absolute inset-y-0 left-1/2 z-20 flex w-7 -translate-x-1/2 items-center justify-center',
             selectionMode || selected
               ? 'opacity-100'
               : 'opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100',
           ]"
           :aria-label="`Select ${item.name}`"
+          role="checkbox"
+          :aria-checked="selected"
           @pointerdown.stop
           @mousedown.stop
           @mouseup.stop
@@ -564,14 +565,15 @@ if (isTouchDevice.value) {
             :class="[
               selectionButtonBaseClass,
               selectionButtonStateClass(selected),
-              'flex h-5 w-5 items-center justify-center rounded-md',
+              'flex h-4 w-4 items-center justify-center rounded-sm',
             ]"
           >
             <CheckIcon class="h-4 w-4" />
           </span>
         </button>
       </div>
-      <div :title="item.name" class="min-w-0 overflow-hidden text-sm">
+      <div :title="item.name" class="flex min-w-0 items-center gap-2 overflow-hidden text-sm">
+        <FileIcon :item="item" class="size-6 shrink-0" />
         <template v-if="isRenaming">
           <input
             ref="renameInputRef"
@@ -594,7 +596,7 @@ if (isTouchDevice.value) {
                slot of their own at one edge of the column — the same width on
                every row, and held whether the row is hovered or not, which is
                what keeps both the icons and the names where they were. -->
-          <div class="flex items-center gap-x-1.5 min-w-0">
+          <div class="flex grow items-center gap-x-1.5 min-w-0">
             <div
               v-if="quickActionsSlot?.side === 'start'"
               data-test="quick-actions-slot"

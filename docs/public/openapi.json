@@ -10588,6 +10588,122 @@
         }
       }
     },
+    "/api/plugins/market": {
+      "get": {
+        "operationId": "pluginMarketplace",
+        "summary": "List plugin sources and installed actions",
+        "tags": ["Administration"],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true,
+                  "description": "Plugin catalog and installed actions."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/api/plugins/market/manage": {
+      "post": {
+        "operationId": "managePluginMarketplace",
+        "summary": "Manage trusted server actions",
+        "description": "Requires PLUGIN_MARKET_ENABLED and X-Requested-With: XMLHttpRequest. Tokens are used for this request only.",
+        "tags": ["Administration"],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "add",
+                      "refresh",
+                      "remove",
+                      "install",
+                      "uninstall",
+                      "enable",
+                      "disable"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string"
+                  },
+                  "trusted": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["action"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true,
+                  "description": "Updated marketplace."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
     "/api/plugins/{id}": {
       "post": {
         "operationId": "runPlugin",

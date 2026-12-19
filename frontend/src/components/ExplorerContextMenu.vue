@@ -432,12 +432,17 @@ type ServerAction = {
 const auth = useAuthStore();
 const pluginDialog = ref<InstanceType<typeof PluginDialog> | null>(null);
 const serverActions = ref<ServerAction[]>([]);
+const catalogVersion = ref(0);
+const refreshPlugins = () => {
+  catalogVersion.value++;
+};
+onMounted(() => window.addEventListener('plugins-changed', refreshPlugins));
+onBeforeUnmount(() => window.removeEventListener('plugins-changed', refreshPlugins));
 watch(
   () =>
     !isShareView.value &&
     auth.authEnabled &&
-    auth.currentUser?.roles?.includes('admin') &&
-    auth.currentUser.id,
+    auth.currentUser?.roles?.includes('admin') && [auth.currentUser.id, catalogVersion.value],
   async (userId, _, cleanup) => {
     let stale = false;
     cleanup(() => {

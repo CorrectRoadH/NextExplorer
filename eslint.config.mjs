@@ -23,6 +23,8 @@ import pluginVue from 'eslint-plugin-vue';
  * must go through services/trash, or be added here with the reason it does not.
  */
 const mayDeleteFromDisk = [
+  // Only digest-named downloads and staging files in CONFIG_DIR/plugin-market.
+  'backend/src/plugins/market.ts',
   'backend/src/services/trash/**',
   'backend/src/services/versions/**',
   'backend/src/services/fileTransferService.ts',

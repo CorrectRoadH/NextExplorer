@@ -158,7 +158,7 @@ services:
 
 Add a trusted `*.plugin.ts` module under [frontend/src/plugins/menu](frontend/src/plugins/menu/) and rebuild the frontend. A plugin can contribute commands for files, directories, multiple selected items, or empty space. Plugins run with the same browser privileges as the application.
 
-Administrators can also run server actions. The [default GitHub source](https://github.com/CorrectRoadH/NextExplorer-plugins) includes SHA-256. [Add trusted sources](docs/experience/plugin-sources.md) by mounting read-only directories, setting `PLUGIN_SOURCES` and restarting.
+Administrators can also run server actions. The [default GitHub source](https://github.com/CorrectRoadH/NextExplorer-plugins) includes SHA-256. Open **Settings → Plugins** to browse the [marketplace](docs/experience/plugin-sources.md). Set `PLUGIN_MARKET_ENABLED=true` only if you trust every administrator to run code on the server. Read-only mounts via `PLUGIN_SOURCES` also work offline.
 
 See the [plugin guide and example](docs/experience/menu-plugins.md) and the [bundled clipboard plugin](frontend/src/plugins/menu/clipboard.plugin.ts).
 

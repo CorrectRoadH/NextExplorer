@@ -375,6 +375,16 @@ describe('what a tap means on a touch screen', () => {
 describe('the tick box', () => {
   const tick = () => wrapper.find('button[aria-label^="Select"]');
 
+  it('owns a separate checkbox column in list view', async () => {
+    mountRow(FILE, 'list');
+    expect(tick().attributes('role')).toBe('checkbox');
+    expect(tick().attributes('aria-checked')).toBe('false');
+    expect(tick().element.parentElement.children.length).toBe(1);
+    await tick().trigger('click');
+    expect(selection.toggleSelection).toHaveBeenCalledWith(FILE);
+    expect(navigation.openItem).not.toHaveBeenCalled();
+  });
+
   it('adds the row to the selection without opening it', async () => {
     mountRow();
 

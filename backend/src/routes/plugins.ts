@@ -3,13 +3,11 @@ const fs = require('node:fs/promises');
 const { ensureAdmin } = require('../middleware/ensureAdmin.ts');
 const { resolvePathWithAccess } = require('../services/accessManager.ts');
 const { ForbiddenError, ValidationError, NotFoundError } = require('../errors/AppError.ts');
-const { loadSources } = require('../plugins/registry.ts');
+const { createMarket } = require('../plugins/market.ts');
+const { directories } = require('../config/index.ts');
 const router = require('express').Router();
-
-const plugins = loadSources([
-  path.resolve(__dirname, '../plugins/default'),
-  ...(process.env.PLUGIN_SOURCES || '').split(path.delimiter).filter(Boolean),
-]);
+const market = createMarket(directories.config);
+const { plugins } = market;
 
 const requireSession = (req, res, next) => {
   if (!req.user?.id || req.user.id === 'anonymous' || req.guestSession)
@@ -28,6 +26,13 @@ router.get('/', ensureAdmin, requireSession, (_req, res) => {
       extensions,
     }))
   );
+});
+
+router.get('/market', ensureAdmin, requireSession, (_req, res) => res.json(market.snapshot()));
+router.post('/market/manage', ensureAdmin, requireSession, async (req, res) => {
+  if (!req.is('application/json') || req.get('X-Requested-With') !== 'XMLHttpRequest')
+    throw new ForbiddenError('Invalid plugin request.');
+  res.json(await market.change(req.body));
 });
 
 let active = 0;

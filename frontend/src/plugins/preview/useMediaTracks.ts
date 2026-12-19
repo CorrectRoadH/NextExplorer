@@ -21,10 +21,11 @@ export function useMediaTracks(media, api, enabled) {
   let pending = null;
 
   const load = async (current) => {
+    pending = null;
     tracks.value = null;
     if (!current || !enabled.value || typeof api.getMediaTracks !== 'function') return;
 
-    const token = current.key;
+    const token = Symbol(current.key);
     pending = token;
     let result;
     try {
@@ -61,15 +62,7 @@ export function useMediaTracks(media, api, enabled) {
 
   const audioTracks = computed(() => tracks.value?.audio || []);
 
-  /**
-   * The picture itself is one this browser will not decode.
-   *
-   * HEVC is the case that matters: a browser plays it only from an MP4, only
-   * with hardware support, and never in ten-bit — so an `x265.10bit.HEVC.mkv`
-   * shows nothing at all. That is a different sentence from a silent film and
-   * it takes precedence over it, because there is no point explaining the
-   * sound of something that is not playing.
-   */
+  // Server codec hints alone cannot predict hardware and browser support.
   const hasUnplayableVideo = computed(() => {
     const streams = tracks.value?.video || [];
     return streams.length > 0 && !streams.some((stream) => stream.playable);

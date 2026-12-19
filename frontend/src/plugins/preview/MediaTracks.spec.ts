@@ -173,29 +173,36 @@ describe('explaining a silent video', () => {
 describe('explaining a video that will not play at all', () => {
   const HEVC = { index: 0, codec: 'hevc', label: 'Track 1', playable: false };
 
-  /**
-   * The case the production log showed: an `x265.10bit.HEVC.mkv`, which a
-   * browser plays only from an MP4, only with hardware support, and never in
-   * ten bits — so it shows nothing whatever.
-   */
-  it('says the picture is one the browser cannot decode', async () => {
+  it('does not report HEVC based on metadata while the browser plays it', async () => {
     const { wrapper } = await mountWith(tracksWith({ video: [HEVC] }));
-
-    expect(wrapper.text()).toContain('play it in a media player');
+    expect(wrapper.text()).not.toContain('HEVC');
+    await wrapper.get('video').trigger('playing');
+    expect(wrapper.text()).not.toContain('HEVC');
   });
 
-  it('names the video codec', async () => {
+  it('reports a failed source and clears the notice after recovery', async () => {
     const { wrapper } = await mountWith(tracksWith({ video: [HEVC] }));
-
+    const video = wrapper.get('video');
+    Object.defineProperty(video.element, 'error', { value: { code: 4 } });
+    await video.trigger('error');
     expect(wrapper.text()).toContain('HEVC');
+    expect(wrapper.text()).toContain('play it in a media player');
+    await wrapper.get('video').trigger('loadeddata');
+    expect(wrapper.text()).not.toContain('HEVC');
   });
 
-  /** Nothing is playing, so a remark about the soundtrack is beside the point. */
-  it('says that instead of talking about the sound', async () => {
+  it('prioritizes a decode error over audio but ignores network errors', async () => {
     const { wrapper } = await mountWith(
       tracksWith({ video: [HEVC], audio: [AC3], hasAudio: true, hasPlayableAudio: false })
     );
-
+    const video = wrapper.get('video');
+    const error = { code: 2 };
+    Object.defineProperty(video.element, 'error', { value: error });
+    await video.trigger('error');
+    expect(wrapper.text()).not.toContain('HEVC');
+    error.code = 3;
+    await video.trigger('error');
+    expect(wrapper.text()).toContain('HEVC');
     expect(wrapper.text()).not.toContain('Soundtrack is');
   });
 

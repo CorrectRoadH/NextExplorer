@@ -523,6 +523,11 @@ const tour = async (app, { volume, requireFresh }) => {
   await call('GET /api/activity', admin.get('/api/activity'));
   await call('GET /api/activity/address', admin.get('/api/activity/address'));
   await call('DELETE /api/activity', admin.delete('/api/activity'));
+  await call('GET /api/plugins/market', admin.get('/api/plugins/market'));
+  await call(
+    'POST /api/plugins/market/manage',
+    admin.post('/api/plugins/market/manage').send({ action: 'refresh' })
+  );
   await call('GET /api/plugins', admin.get('/api/plugins'));
   await call(
     'POST /api/plugins/{id}',

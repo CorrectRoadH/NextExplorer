@@ -442,6 +442,45 @@ module.exports = {
       },
     }),
   },
+  '/api/plugins/market': {
+    get: op({
+      id: 'pluginMarketplace',
+      summary: 'List plugin sources and installed actions',
+      tag: ADMIN,
+      access: 'admin',
+      responses: {
+        200: json(section('Plugin catalog and installed actions.')),
+        ...errors(401, 403),
+      },
+    }),
+  },
+  '/api/plugins/market/manage': {
+    post: op({
+      id: 'managePluginMarketplace',
+      summary: 'Manage trusted server actions',
+      tag: ADMIN,
+      access: 'admin',
+      description:
+        'Requires PLUGIN_MARKET_ENABLED and X-Requested-With: XMLHttpRequest. Tokens are used for this request only.',
+      body: body(
+        obj(
+          {
+            action: str(null, {
+              enum: ['add', 'refresh', 'remove', 'install', 'uninstall', 'enable', 'disable'],
+            }),
+            id: str(),
+            url: str(),
+            token: str(null, { writeOnly: true }),
+            commit: str(),
+            sha256: str(),
+            trusted: bool(),
+          },
+          ['action']
+        )
+      ),
+      responses: { 200: json(section('Updated marketplace.')), ...errors(400, 401, 403) },
+    }),
+  },
   '/api/plugins/{id}': {
     post: op({
       id: 'runPlugin',
