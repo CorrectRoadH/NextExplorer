@@ -33,6 +33,7 @@ const registerRoutes = (app) => {
   // Health endpoints (no /api prefix, unauthenticated)
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/plugins', require('./plugins.ts'));
   app.use('/api', uploadRoutes);
   app.use('/api', fileRoutes);
   app.use('/api', browseRoutes);

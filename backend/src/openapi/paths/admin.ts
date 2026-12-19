@@ -417,6 +417,56 @@ module.exports = {
       },
     }),
   },
+  '/api/plugins': {
+    get: op({
+      id: 'listPlugins',
+      summary: 'Available server actions',
+      tag: ADMIN,
+      access: 'admin',
+      responses: {
+        200: json(
+          arrayOf(
+            obj(
+              {
+                id: str(),
+                label: str(),
+                kind: str(),
+                multiple: bool(),
+                extensions: arrayOf(str()),
+              },
+              ['id', 'label', 'kind']
+            )
+          )
+        ),
+        ...errors(401, 403),
+      },
+    }),
+  },
+  '/api/plugins/{id}': {
+    post: op({
+      id: 'runPlugin',
+      summary: 'Run a trusted server action',
+      description:
+        'Send X-Requested-With: XMLHttpRequest. Repeat the selection with the answer to each prompt.',
+      tag: ADMIN,
+      access: 'admin',
+      params: [pathParam('id', 'The installed action.')],
+      body: body(obj({ paths: arrayOf(str()), input: str() }, ['paths'])),
+      responses: {
+        200: json(
+          obj(
+            {
+              text: str(),
+              password: bool(),
+              choices: arrayOf(obj({ label: str(), value: str() })),
+            },
+            ['text']
+          )
+        ),
+        ...errors(400, 401, 403, 404, 429, 502),
+      },
+    }),
+  },
   '/api/terminal/session': {
     post: op({
       id: 'openTerminal',

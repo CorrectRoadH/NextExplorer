@@ -523,6 +523,14 @@ const tour = async (app, { volume, requireFresh }) => {
   await call('GET /api/activity', admin.get('/api/activity'));
   await call('GET /api/activity/address', admin.get('/api/activity/address'));
   await call('DELETE /api/activity', admin.delete('/api/activity'));
+  await call('GET /api/plugins', admin.get('/api/plugins'));
+  await call(
+    'POST /api/plugins/{id}',
+    admin
+      .post('/api/plugins/checksum')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({ paths: ['Documents/notes.md'] })
+  );
   await call('POST /api/terminal/session', admin.post('/api/terminal/session').send({}));
 
   // Accounts.

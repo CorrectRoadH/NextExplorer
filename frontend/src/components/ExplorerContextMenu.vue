@@ -5,6 +5,10 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { explorerContextMenuSymbol } from '@/composables/contextMenu';
 import { buildMenuSections, quickActionAvailable } from '@/composables/contextMenuSections';
+import PluginDialog from './PluginDialog.vue';
+import { useAuthStore } from '@/stores/auth';
+import { requestJson } from '@/api/http';
+import { PuzzlePieceIcon } from '@heroicons/vue/24/outline';
 import { menuPluginSections } from '@/plugins/menu';
 import { useDeleteDialogWording } from '@/composables/deleteDialogWording';
 import { useFileStore } from '@/stores/fileStore';
@@ -418,6 +422,39 @@ const runQuickAction = async (item, id) => {
   }
 };
 
+type ServerAction = {
+  id: string;
+  label: string;
+  kind: 'file' | 'directory';
+  multiple?: boolean;
+  extensions?: string[];
+};
+const auth = useAuthStore();
+const pluginDialog = ref<InstanceType<typeof PluginDialog> | null>(null);
+const serverActions = ref<ServerAction[]>([]);
+watch(
+  () =>
+    !isShareView.value &&
+    auth.authEnabled &&
+    auth.currentUser?.roles?.includes('admin') &&
+    auth.currentUser.id,
+  async (userId, _, cleanup) => {
+    let stale = false;
+    cleanup(() => {
+      stale = true;
+    });
+    serverActions.value = [];
+    if (!userId) return;
+    try {
+      const list = await requestJson('/api/plugins', { suppressErrorHandler: true });
+      if (!stale && Array.isArray(list)) serverActions.value = list;
+    } catch {
+      // The file menu remains available during a plugin service outage.
+    }
+  },
+  { immediate: true }
+);
+
 const menuSections = computed(() => {
   if (!isOpen.value) return [];
 
@@ -489,6 +526,28 @@ const menuSections = computed(() => {
     resolvePath: resolveItemPath,
     t,
   });
+  const items = fileStore.selectedItems;
+  if (!isShareView.value && !isVolumesView.value && items.length && items.length <= 20) {
+    const paths = items.map(resolveItemPath);
+    const commands = serverActions.value
+      .filter(
+        (p) =>
+          p.kind === contextKind.value &&
+          (p.multiple || items.length === 1) &&
+          items.every(
+            (item) =>
+              (item.kind === 'directory') === (p.kind === 'directory') &&
+              (!p.extensions || p.extensions.some((ext) => item.name.toLowerCase().endsWith(ext)))
+          )
+      )
+      .map((p) => ({
+        id: 'server:' + p.id,
+        label: p.label,
+        icon: PuzzlePieceIcon,
+        run: () => pluginDialog.value?.open(p.id, p.label, paths),
+      }));
+    if (commands.length) plugins.push(commands);
+  }
   return [...builtIn, ...plugins];
 });
 
@@ -551,6 +610,7 @@ provide(explorerContextMenuSymbol, {
 </script>
 
 <template>
+  <PluginDialog ref="pluginDialog" />
   <slot />
 
   <div
