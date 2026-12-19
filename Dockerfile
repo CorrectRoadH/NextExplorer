@@ -27,7 +27,13 @@ COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
 COPY docs/package.json docs/package.json
-RUN npm ci --omit=dev --workspace backend && npm cache clean --force
+# The Linux x64 PTY prebuild can load on Alpine but segfault on spawn.
+# Compile only this addon against musl and the headers shipped with Node.
+RUN npm ci --omit=dev --workspace backend \
+  && npm_config_nodedir=/usr/local npm_config_build_from_source=true \
+     npm rebuild @homebridge/node-pty-prebuilt-multiarch \
+  && test -f node_modules/@homebridge/node-pty-prebuilt-multiarch/build/Release/pty.node \
+  && npm cache clean --force
 
 # ---------------------------------------------------------------------------
 # Stage 2: Frontend build (dev dependencies, discarded after build)
