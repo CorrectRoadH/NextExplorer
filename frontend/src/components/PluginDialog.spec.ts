@@ -91,3 +91,37 @@ it('drops the browser on idle, aborts pending navigation and reopens without cre
     vi.useRealTimers();
   }
 });
+
+it('opens an HTTPS authorization link in a separate tab and submits the only choice explicitly', async () => {
+  const api = vi.mocked(requestJson).mockReset();
+  const url = 'https://reader.example/connect-cli?code=TEST-ONLY';
+  const choices = [{ value: 'groups', label: 'Continue' }];
+  api
+    .mockResolvedValueOnce({ text: 'Authorize\n\n' + url, choices })
+    .mockResolvedValueOnce({ text: 'javascript:alert(1)', choices });
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: { en: { common: { close: 'Close', loadingEllipsis: 'Loading…' } } },
+  });
+  const wrapper = mount(PluginDialog, { attachTo: document.body, global: { plugins: [i18n] } });
+  try {
+    await wrapper.vm.open('example', 'Example', ['Books/book']);
+    await flushPromises();
+    const dialog = document.querySelector('[role=dialog]');
+    const link = dialog.querySelector('a');
+    expect(link.href).toBe(url);
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noreferrer');
+    expect(dialog.querySelector('select')).toBeNull();
+    const button = dialog.querySelector<HTMLButtonElement>('button[type=submit]');
+    expect(button.textContent).toBe('Continue');
+    expect(api).toHaveBeenCalledTimes(1);
+    button.click();
+    await flushPromises();
+    expect(JSON.parse(api.mock.calls[1][1].body as string).input).toBe('groups');
+    expect(dialog.querySelector('a')).toBeNull();
+  } finally {
+    wrapper.unmount();
+  }
+});
