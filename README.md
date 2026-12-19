@@ -5,67 +5,77 @@
 <h1 align="center">NextExplorer</h1>
 
 <p align="center">
-  A modern, self-hosted file explorer with secure access control, polished UX, and a Docker-first deployment.
+  Browse, preview, search, and share files on your own server.
 </p>
 
-<p align="center">
-  Docs: <a href="https://explorer.nxz.ai/">explorer.nxz.ai</a>
-</p>
+[CorrectRoadH/NextExplorer](https://github.com/CorrectRoadH/NextExplorer) is an independently maintained fork of [nxzai/NextExplorer](https://github.com/nxzai/NextExplorer). Development, pull requests, and container builds for this edition happen here.
 
-## Demo
+## What you can do
 
-- https://explorer-latest.onrender.com
-- Username: `demo@example.com`
-- Password: `password`
+- **Browse files** in grid, list, column, or photo view. Click once to open an item. Hover over a tile and click its checkbox to select several items.
+- **Preview books and media.** With thumbnails enabled, the grid shows embedded EPUB covers and the first page of PDFs. Click an EPUB to enlarge its cover. Reading the full book requires an EPUB reader.
+- **Use the context menu.** Right-click a selection to copy names or paths, one per line. Right-click empty space to copy the current folder path. Shared folders hide the plugin’s path command.
+- **Search and edit.** Search filenames and file contents, edit text and code, and preview images, audio, and video.
+- **Control access.** Use local accounts or OIDC, assign volumes to users, and share files with read-only or read-write access.
 
-## Highlights
+## Run with Docker Compose
 
-- Secure by default: local users & groups, optional OIDC SSO.
-- Fast previews: images, videos, PDFs, thumbnails (FFmpeg), and inline players.
-- Built-in editor: edit text/code with syntax highlighting (extensible via `EDITOR_EXTENSIONS`).
-- Sharing workflows: link-based sharing (read-only/read-write), guest access, “Shared with me”.
-- Smart search: ripgrep-backed filename + content search with tunable limits.
-- Modern UX: grid/list/column views, drag-and-drop, context menus, keyboard shortcuts.
-- Docker-native: single image, mount volumes under `/mnt`, reverse-proxy friendly via `PUBLIC_URL`.
+The [public image](https://github.com/CorrectRoadH/NextExplorer/pkgs/container/nextexplorer) targets `linux/amd64` and `linux/arm64`. Docker automatically selects the matching platform. Pull it without signing in.
 
-## Quickstart (Docker Compose)
+```sh
+docker pull ghcr.io/correctroadh/nextexplorer:latest
+```
+
+Save this as `compose.yaml` in an empty directory. The example binds only to localhost and starts with an empty `Files` volume.
 
 ```yaml
 services:
   nextexplorer:
-    image: nxzai/explorer:latest
-    container_name: nextexplorer
+    image: ghcr.io/correctroadh/nextexplorer:latest
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
+    environment:
+      PUBLIC_URL: http://localhost:3000
+      AUTH_MODE: local
+      PUID: '${PUID:-1000}'
+      PGID: '${PGID:-1000}'
     volumes:
       - ./config:/config
       - ./cache:/cache
-      # Each /mnt/<Label> mount becomes a top-level volume in the UI
-      - /path/to/your/files:/mnt/Files
-    environment:
-      - NODE_ENV=production
-      - PUBLIC_URL=http://localhost:3000
+      - ./files:/mnt/Files
 ```
+
+```sh
+mkdir -p config cache files
+PUID=$(id -u) PGID=$(id -g) docker compose up -d
+```
+
+Open [localhost:3000](http://localhost:3000) and create the first administrator account. On Linux, persist the host UID and GID in a local `.env` file if they differ from 1000.
+
+- Each directory mounted under `/mnt/<Label>` appears as a volume. To try an existing library read-only, add a mount such as `/srv/books:/mnt/Books:ro`.
+- Back up `/config` before upgrading. It contains the database, settings, and generated secret. Thumbnails and sessions default to `/cache`. Set `SESSION_DIR=/config/sessions` to keep sessions across cache cleanups.
+- For remote access, set `PUBLIC_URL` to the external HTTPS origin and follow the [reverse proxy guide](docs/installation/reverse-proxy.md). Clipboard commands require HTTPS or localhost.
+- Successful [image builds](.github/workflows/ghcr-publish.yml) publish `latest` and `sha-<short-commit>`. Use the SHA tag to pin a deployment. When switching from upstream, test with a copy of your configuration first.
 
 <details>
 
-<summary> Full docker-compose with all configurations</summary>
+<summary>More Compose options</summary>
 
 ```yaml
 services:
   nextexplorer:
-    image: nxzai/explorer:latest
+    image: ghcr.io/correctroadh/nextexplorer:latest
     container_name: nextexplorer
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     volumes:
       - ./config:/config # contains config files, db, settings etc.
       - ./cache:/cache # contains thumbnail cache and other files which are generated automatically
 
       # Each /mnt/<Label> mount becomes a top-level volume in the UI
-      - /path/to/your/files:/mnt/Files
+      - ./files:/mnt/Files
 
     environment:
       # Required basics
@@ -85,7 +95,7 @@ services:
       # ENABLE_HTTP_LOGGING: "false" # When `true`, logs HTTP requests (recommended with centralized logs in production).
 
       # Paths & volumes (optional)
-      # VOLUME_ROOT: "/mnt" # Root directory that houses all mounted volumes. App will display all directores inside this directory as volumes.
+      # VOLUME_ROOT: "/mnt" # Root directory that houses all mounted volumes. App will display all directories inside this directory as volumes.
       # CONFIG_DIR: "/config" # Location for SQLite, `app-config.json`, extensions, and settings.
       # CACHE_DIR: "/cache" # Location for thumbnails, ripgrep indexes, and temporary data.
       # USER_ROOT: "/mnt/_users" # Root directory for per-user personal folders (defaults to `<VOLUME_ROOT>/_users` when unset). Make sure you persist this path if you use USER_DIR_ENABLED.
@@ -93,7 +103,8 @@ services:
       # Authentication (optional)
       # AUTH_MODE: "both" # `local|oidc|both|disabled` what authentication methods you want to enable.
       # AUTH_ENABLED: "true" # Deprecated: use `AUTH_MODE=disabled` to skip login.
-      # SESSION_SECRET: "please-change-me" # Session cookie secret (alias: `AUTH_SESSION_SECRET`); set a long, random, stable value (>= 32 chars) to keep sessions valid across restarts/replicas.
+      # SESSION_DIR: "/config/sessions" # Defaults to /cache. Keep this directory private.
+      # SESSION_SECRET: "" # Session cookie secret (alias: `AUTH_SESSION_SECRET`); set a long, random, stable value (>= 32 chars) to keep sessions valid across restarts/replicas.
       # AUTH_MAX_FAILED: "5" # Failed login attempts before temporary lockout.
       # AUTH_LOCK_MINUTES: "15" # Lockout duration (minutes) when max failures reached.
       # AUTH_ADMIN_EMAIL: "" # First-run bootstrap (local auth): when set with `AUTH_ADMIN_PASSWORD`, creates an admin user on startup and skips setup.
@@ -141,20 +152,21 @@ services:
 
 </details>
 
-## One-Click Deploy
+## Extend the context menu
 
-[![Deploy on RepoCloud](https://d16t0pc4846x52.cloudfront.net/deploylobe.svg)](https://repocloud.io/details/NextExplorer/)
+Add a trusted `*.plugin.js` module under [frontend/src/plugins/menu](frontend/src/plugins/menu/) and rebuild the frontend. A plugin can contribute commands for files, directories, multiple selected items, or empty space. Plugins run with the same browser privileges as the application.
 
-## Documentation
+See the [plugin guide and example](docs/experience/menu-plugins.md) and the [bundled clipboard plugin](frontend/src/plugins/menu/clipboard.plugin.js).
 
-- Quick start: https://explorer.nxz.ai/quick-launch/overview.html
-- Visual tour: https://explorer.nxz.ai/quick-launch/visual-tour.html
-- Feature guide: https://explorer.nxz.ai/experience/features.html
-- Admin & access control: https://explorer.nxz.ai/admin/guide.html
-- Deployment & reverse proxy: https://explorer.nxz.ai/installation/deployment.html and https://explorer.nxz.ai/installation/reverse-proxy.html
-- Environment variables: https://explorer.nxz.ai/configuration/environment.html
-- Runtime settings: https://explorer.nxz.ai/configuration/settings.html
-- Integrations (OIDC, Authelia, ONLYOFFICE): https://explorer.nxz.ai/integrations/oidc.html
-- Troubleshooting/FAQ: https://explorer.nxz.ai/reference/troubleshooting.html and https://explorer.nxz.ai/reference/faq.html
-- Releases: https://explorer.nxz.ai/reference/releases.html
-- Contributing: https://explorer.nxz.ai/reference/contributing.html
+## Development and documentation
+
+Use the Node.js version in [.node-version](.node-version). From the repository root, run `npm ci`. Start the [backend and frontend](README-development.md) in separate terminals. Local book thumbnails require Python 3 for EPUB and Poppler’s `pdftoppm` for PDF. The published image includes both.
+
+- [Administration](docs/admin/guide.md) · [OIDC](docs/integrations/oidc.md) · [Environment variables](docs/configuration/environment.md)
+- [Runtime settings](docs/configuration/settings.md) · [Troubleshooting](docs/reference/troubleshooting.md)
+
+Some inherited guides still show upstream images. Use the image and tags above for this edition. Target [pull requests](https://github.com/CorrectRoadH/NextExplorer/pulls) at `CorrectRoadH/NextExplorer` on `main` and include how you verified the change.
+
+## License and credits
+
+Released under the [GNU General Public License v3](LICENSE). Thanks to the original NextExplorer authors and contributors.

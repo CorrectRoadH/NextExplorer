@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG FFMPEG_IMAGE=ghcr.io/nxzai/nextexplorer-ffmpeg:8.1.3
+ARG FFMPEG_IMAGE=ghcr.io/correctroadh/nextexplorer-ffmpeg:8.1.3
 FROM ${FFMPEG_IMAGE} AS ffmpeg
 
 
